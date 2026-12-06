@@ -1,74 +1,35 @@
-    <x-guest-layout>
-        <h2 class="text-xl font-bold text-zinc-900 dark:text-white mb-1">Masuk</h2>
-        <p class="text-zinc-500 dark:text-zinc-400 text-sm mb-6">Selamat datang kembali!</p>
+<x-guest-layout title="Masuk">
+    <h1 class="text-[1.75rem] font-bold tracking-tight">Selamat datang kembali 👋</h1>
+    <p class="mt-1.5 text-[15px] text-zinc-500 dark:text-zinc-400">Masuk untuk melanjutkan obrolanmu.</p>
 
-        <x-auth-session-status class="mb-4" :status="session('status')" />
+    @if (session('status'))
+        <p class="mt-6 rounded-xl bg-emerald-500/10 px-4 py-3 text-sm font-medium text-emerald-700 dark:text-emerald-400" role="status">{{ session('status') }}</p>
+    @endif
 
-        <form method="POST" action="{{ route('login') }}" class="space-y-4">
-            @csrf
+    <form method="POST" action="{{ route('login') }}" class="mt-8 space-y-5" data-busy="Masuk…">
+        @csrf
 
-            <div>
-                <label for="email" class="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">Email</label>
-                <input
-                    id="email"
-                    type="email"
-                    name="email"
-                    value="{{ old('email') }}"
-                    required
-                    autofocus
-                    autocomplete="username"
-                    class="w-full bg-zinc-50 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 text-zinc-900 dark:text-white rounded-lg px-4 py-2.5 text-sm placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
-                    placeholder="email@contoh.com"
-                >
-                @error('email')
-                    <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
-                @enderror
-            </div>
+        <x-gz.field name="email" type="email" label="Email" required autofocus autocomplete="username" inputmode="email" placeholder="nama@email.com" />
 
-            <div>
-                <div class="flex justify-between items-center mb-1">
-                    <label for="password" class="block text-sm font-medium text-zinc-700 dark:text-zinc-300">Password</label>
-                    @if (Route::has('password.request'))
-                        <a href="{{ route('password.request') }}" class="text-xs text-blue-500 hover:text-blue-400 transition">
-                            Lupa password?
-                        </a>
-                    @endif
-                </div>
-                <input
-                    id="password"
-                    type="password"
-                    name="password"
-                    required
-                    autocomplete="current-password"
-                    class="w-full bg-zinc-50 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 text-zinc-900 dark:text-white rounded-lg px-4 py-2.5 text-sm placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
-                    placeholder="••••••••"
-                >
-                @error('password')
-                    <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
-                @enderror
-            </div>
+        <x-gz.field name="password" type="password" label="Kata sandi" required autocomplete="current-password" placeholder="Kata sandi kamu">
+            <x-slot:aside>
+                @if (Route::has('password.request'))
+                    <a href="{{ route('password.request') }}" class="text-sm gz-link">Lupa kata sandi?</a>
+                @endif
+            </x-slot:aside>
+        </x-gz.field>
 
-            <div class="flex items-center gap-2">
-                <input
-                    id="remember_me"
-                    type="checkbox"
-                    name="remember"
-                    checked
-                    class="w-4 h-4 rounded border-zinc-300 dark:border-zinc-600 bg-zinc-50 dark:bg-zinc-800 text-blue-500 focus:ring-blue-500"
-                >
-                <label for="remember_me" class="text-sm text-zinc-500 dark:text-zinc-400">Ingat saya</label>
-            </div>
+        <label for="remember_me" class="flex w-fit cursor-pointer items-center gap-2.5 text-sm text-zinc-600 dark:text-zinc-400">
+            <input id="remember_me" type="checkbox" name="remember" checked
+                class="size-[18px] rounded-md border-zinc-300 text-violet-600 focus:ring-violet-500/30 dark:border-zinc-600 dark:bg-zinc-900">
+            Tetap masuk di perangkat ini
+        </label>
 
-            <button
-                type="submit"
-                class="w-full bg-blue-600 hover:bg-blue-500 text-white font-semibold rounded-lg py-2.5 text-sm transition"
-            >
-                Masuk
-            </button>
+        <button type="submit" class="gz-btn">Masuk</button>
+    </form>
 
-            <p class="text-center text-sm text-zinc-500 dark:text-zinc-500 mt-2">
-                Belum punya akun?
-                <a href="{{ route('register') }}" class="text-blue-500 hover:text-blue-400 font-medium transition">Daftar</a>
-            </p>
-        </form>
-    </x-guest-layout>
+    <p class="mt-8 text-center text-sm text-zinc-500 dark:text-zinc-400">
+        Belum punya akun?
+        <a href="{{ route('register') }}" class="gz-link">Daftar gratis</a>
+    </p>
+</x-guest-layout>

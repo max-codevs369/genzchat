@@ -1,32 +1,19 @@
-<x-guest-layout>
-    <h2 class="text-xl font-bold text-zinc-900 dark:text-white mb-1">Verifikasi Email</h2>
-    <p class="text-zinc-500 dark:text-zinc-400 text-sm mb-6">Terima kasih sudah mendaftar! Silakan verifikasi email Anda dengan mengklik link yang sudah kami kirimkan.</p>
+<x-guest-layout title="Verifikasi email">
+    <h1 class="text-[1.75rem] font-bold tracking-tight">Cek email kamu 📬</h1>
+    <p class="mt-1.5 text-[15px] text-zinc-500 dark:text-zinc-400">Kami sudah mengirim tautan verifikasi. Klik tautan itu untuk mengaktifkan akunmu.</p>
 
     @if (session('status') == 'verification-link-sent')
-        <div class="mb-4 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 text-green-600 dark:text-green-400 text-sm rounded-lg px-4 py-3">
-            Link verifikasi baru telah dikirim ke email Anda.
-        </div>
+        <p class="mt-6 rounded-xl bg-emerald-500/10 px-4 py-3 text-sm font-medium text-emerald-700 dark:text-emerald-400" role="status">Tautan verifikasi baru sudah dikirim.</p>
     @endif
 
-    <div class="space-y-3">
-        <form method="POST" action="{{ route('verification.send') }}">
+    <div class="mt-8 space-y-3">
+        <form method="POST" action="{{ route('verification.send') }}" data-busy="Mengirim…">
             @csrf
-            <button
-                type="submit"
-                class="w-full bg-blue-600 hover:bg-blue-500 text-white font-semibold rounded-lg py-2.5 text-sm transition"
-            >
-                Kirim Ulang Email Verifikasi
-            </button>
+            <button type="submit" class="gz-btn">Kirim ulang email</button>
         </form>
-
         <form method="POST" action="{{ route('logout') }}">
             @csrf
-            <button
-                type="submit"
-                class="w-full bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 font-semibold rounded-lg py-2.5 text-sm transition"
-            >
-                Keluar
-            </button>
+            <button type="submit" class="w-full rounded-xl px-4 py-3 text-sm font-semibold text-zinc-600 transition hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-900">Keluar</button>
         </form>
     </div>
 </x-guest-layout>

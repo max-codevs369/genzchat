@@ -1,38 +1,36 @@
 @use("Wirechat\Wirechat\Facades\Wirechat")
 
-<header class="px-3 z-10 sticky top-0 w-full py-2" dusk="header" x-data="{ showProfile: false }">
+@php
+    $me = Auth::user();
+    $initials = $me->initials();
+@endphp
 
-    <section class="justify-between flex items-center pb-2">
+<header class="px-3 z-10 sticky top-0 w-full pt-3 pb-2" dusk="header" x-data="{ showProfile: false }" @keydown.escape.window="showProfile = false">
+
+    <section class="justify-between flex items-center gap-3 pb-2">
 
         @if (isset($heading))
-            <div class="flex items-center gap-2 truncate" wire:ignore>
-                <h2 class="text-[1.4rem] font-bold dark:text-white" dusk="heading">{{$heading}}</h2>
+            <div class="flex items-center gap-2.5 min-w-0" wire:ignore>
+                <span class="gz-mark" aria-hidden="true"></span>
+                <h2 class="text-[1.35rem] font-bold tracking-tight truncate dark:text-white" dusk="heading">{{ $heading }}</h2>
             </div>
         @endif
 
-        <div class="flex gap-x-4 items-center">
+        <div class="flex gap-x-1 items-center shrink-0">
 
-            <button @click="showProfile = !showProfile" class="flex items-center focus:outline-hidden">
-                <img 
-                    src="{{ Auth::user()->avatar ? Storage::url(Auth::user()->avatar) : 'https://ui-avatars.com/api/?name='.urlencode(Auth::user()->name).'&size=32' }}" 
-                    class="w-7 h-7 rounded-full object-cover"
-                >
-            </button>
-
-            {{-- Logout --}}
-            <form method="POST" action="{{ route('logout') }}">
-                @csrf
-                <button type="submit" class="flex items-center focus:outline-hidden">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-5 sm:size-6 dark:text-white">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15M12 9l-3 3m0 0 3 3m-3-3h12.75" />
-                    </svg>
+            <div x-data="gzNotif" x-cloak>
+                <button type="button" x-show="state !== 'unsupported'" @click="toggle()" :disabled="busy"
+                    class="gz-icon-btn" :aria-pressed="state === 'on'"
+                    :aria-label="state === 'on' ? 'Matikan notifikasi' : (state === 'blocked' ? 'Notifikasi diblokir browser' : 'Nyalakan notifikasi')"
+                    :title="state === 'on' ? 'Notifikasi aktif' : (state === 'blocked' ? 'Notifikasi diblokir di pengaturan browser' : 'Nyalakan notifikasi')">
+                    <svg x-show="state === 'on'" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="size-5 text-[var(--wc-brand-primary)]"><path fill-rule="evenodd" d="M5.25 9a6.75 6.75 0 0 1 13.5 0v.75c0 2.123.8 4.057 2.118 5.52a.75.75 0 0 1-.297 1.206c-1.544.57-3.16.99-4.831 1.243a3.75 3.75 0 1 1-7.48 0 24.585 24.585 0 0 1-4.831-1.244.75.75 0 0 1-.298-1.205A8.217 8.217 0 0 0 5.25 9.75V9Zm4.502 8.9a2.25 2.25 0 1 0 4.496 0 25.057 25.057 0 0 1-4.496 0Z" clip-rule="evenodd"/></svg>
+                    <svg x-show="state !== 'on'" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor" class="size-5"><path stroke-linecap="round" stroke-linejoin="round" d="M9.143 17.082a24.248 24.248 0 0 0 3.844.148m-3.844-.148a23.856 23.856 0 0 1-5.455-1.31 8.964 8.964 0 0 0 2.3-5.542m3.155 6.852a3 3 0 0 0 5.667 1.97m1.965-2.277L21 21m-4.225-4.225a23.81 23.81 0 0 0 3.536-1.003A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6.53 6.53m10.245 10.245L6.53 6.53M3 3l3.53 3.53"/></svg>
                 </button>
-            </form>
+            </div>
 
-            {{-- Panel-action:Create Chat Action--}}
             @if ($createChatAction)
             <x-wirechat::actions.new-chat widget="{{$this->isWidget()}}" panel="{{$this->panel}}" >
-                <button id="open-new-chat-modal-button" class="flex items-center focus:outline-hidden">
+                <button id="open-new-chat-modal-button" type="button" class="gz-icon-btn" aria-label="Obrolan baru" title="Obrolan baru">
                     <x-wirechat::icon
                         :icon="$this->panel()->createChatActionIcon()"
                         default="wirechat::icons.messages-plus"
@@ -43,28 +41,55 @@
             </x-wirechat::actions.new-chat>
             @endif
 
+            <button type="button" @click="showProfile = !showProfile" :aria-expanded="showProfile" aria-label="Profil dan pengaturan" title="Profil dan pengaturan"
+                class="ms-1 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wc-brand-primary)] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-900">
+                @if ($me->getAvatarUrl())
+                    <img src="{{ $me->getAvatarUrl() }}" alt="" width="34" height="34" class="size-[34px] rounded-full object-cover">
+                @else
+                    <span class="gz-initials size-[34px] text-xs">{{ $initials }}</span>
+                @endif
+            </button>
         </div>
     </section>
 
-    {{-- Panel Edit Profil --}}
-    <div x-show="showProfile" x-cloak class="absolute top-14 right-3 z-50 w-72 rounded-lg shadow-lg bg-white dark:bg-zinc-900 border dark:border-zinc-700">
+    <div x-show="showProfile" x-cloak x-transition.opacity.duration.150ms class="fixed inset-0 z-40 bg-black/30 sm:bg-transparent" @click="showProfile = false"></div>
+    <div x-show="showProfile" x-cloak x-trap.noscroll="showProfile"
+        x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 translate-y-3 sm:translate-y-0 sm:scale-95" x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
+        x-transition:leave="transition ease-in duration-150" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"
+        role="dialog" aria-modal="true" aria-label="Profil dan pengaturan"
+        class="fixed inset-x-0 bottom-0 z-50 max-h-[88dvh] overflow-y-auto rounded-t-3xl bg-white shadow-2xl ring-1 ring-black/5 dark:bg-zinc-900 dark:ring-white/10 sm:absolute sm:inset-x-auto sm:bottom-auto sm:right-3 sm:top-16 sm:w-80 sm:rounded-2xl pb-[env(safe-area-inset-bottom)]">
         <livewire:edit-profile />
     </div>
 
-    {{-- Search input --}}
+    <div x-data="gzNotif" x-cloak x-show="state === 'off' && !dismissed" x-transition.opacity
+        class="mt-2 flex items-start gap-3 rounded-2xl border border-violet-500/25 bg-violet-500/[.07] p-3">
+        <span class="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-[var(--wc-brand-primary)] text-white" aria-hidden="true">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-4"><path fill-rule="evenodd" d="M10 2a6 6 0 0 0-6 6c0 1.887-.454 3.665-1.257 5.234a.75.75 0 0 0 .515 1.076 32.91 32.91 0 0 0 3.256.508 3.5 3.5 0 0 0 6.972 0 32.903 32.903 0 0 0 3.256-.508.75.75 0 0 0 .515-1.076A11.448 11.448 0 0 1 16 8a6 6 0 0 0-6-6Zm0 14.5a2 2 0 0 1-1.95-1.557 33.54 33.54 0 0 0 3.9 0A2 2 0 0 1 10 16.5Z" clip-rule="evenodd"/></svg>
+        </span>
+        <div class="min-w-0 flex-1">
+            <p class="text-sm font-semibold dark:text-white">Jangan sampai ketinggalan pesan</p>
+            <p class="mt-0.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400" x-text="iosHint ? 'Di iPhone, pasang dulu lewat Bagikan → Tambah ke Layar Utama, lalu buka dari ikon GenZ Chat.' : 'Nyalakan notifikasi supaya pesan tetap masuk walau aplikasi sedang ditutup.'"></p>
+            <div class="mt-2 flex gap-2">
+                <button type="button" x-show="!iosHint" @click="toggle()" :disabled="busy" class="rounded-full bg-[var(--wc-brand-primary)] px-3.5 py-1.5 text-xs font-semibold text-white transition hover:brightness-110 disabled:opacity-60" x-text="busy ? 'Menyalakan…' : 'Nyalakan'">Nyalakan</button>
+                <button type="button" @click="dismiss()" class="rounded-full px-3 py-1.5 text-xs font-medium text-zinc-600 transition hover:bg-black/5 dark:text-zinc-300 dark:hover:bg-white/10">Nanti saja</button>
+            </div>
+        </div>
+    </div>
+
     @if ($chatsSearch)
-        <section class="mt-4">
-            <div class="px-2 rounded-lg dark:bg-[var(--wc-dark-secondary)] bg-[var(--wc-light-secondary)] grid grid-cols-12 items-center">
-                <label for="chats-search-field" class="col-span-1">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
-                        stroke="currentColor" class="size-5 w-5 h-5 dark:text-gray-300">
+        <section class="mt-3">
+            <div class="flex items-center gap-2 px-3 rounded-xl dark:bg-[var(--wc-dark-secondary)] bg-[var(--wc-light-secondary)] focus-within:ring-2 focus-within:ring-[var(--wc-brand-primary)] transition">
+                <label for="chats-search-field" class="shrink-0">
+                    <span class="sr-only">Cari obrolan</span>
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.6"
+                        stroke="currentColor" class="size-5 text-zinc-500 dark:text-zinc-400" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round"
                             d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
                     </svg>
                 </label>
                 <input id="chats-search-field" name="chats_search" maxlength="100" type="search" wire:model.live.debounce='search'
                     placeholder="{{ __('wirechat::chats.inputs.search.placeholder') }}" autocomplete="off"
-                    class="wc-input col-span-11 border-0 py-2 bg-inherit dark:text-white outline-hidden w-full focus:outline-hidden focus:ring-0 hover:ring-0">
+                    class="wc-input border-0 py-2.5 px-0 bg-transparent dark:text-white outline-hidden w-full focus:outline-hidden focus:ring-0 hover:ring-0">
             </div>
         </section>
     @endif

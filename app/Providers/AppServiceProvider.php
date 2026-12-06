@@ -2,7 +2,9 @@
 
 namespace App\Providers;
 
+use App\Jobs\SendMessagePush;
 use Illuminate\Support\Facades\URL;
+use Wirechat\Wirechat\Models\Message;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -25,6 +27,10 @@ class AppServiceProvider extends ServiceProvider
         if (request()->header('x-forwarded-proto') === 'https' || str_contains(request()->getHost(), 'ngrok')) {
             URL::forceScheme('https');
         }
+
+        Message::created(function (Message $message) {
+            SendMessagePush::dispatchAfterResponse($message->id);
+        });
 
         VerifyEmail::toMailUsing(function ($notifiable, $url) {
             return (new MailMessage)

@@ -4,6 +4,7 @@ namespace App\Providers\Wirechat;
 
 use Wirechat\Wirechat\Panel;
 use Wirechat\Wirechat\PanelProvider;
+use Wirechat\Wirechat\Support\Color;
 
 class ChatsPanelProvider extends PanelProvider
 {
@@ -14,6 +15,9 @@ class ChatsPanelProvider extends PanelProvider
             ->path('chats')
             ->middleware(['web', 'auth'])
             ->default()
+            ->layout('layouts.chat')
+            ->favicon(asset('favicon.ico'))
+            ->colors(['primary' => Color::Violet])
             ->heading('Obrolan')
             ->chatsSearch()
             ->unreadIndicator()
@@ -27,7 +31,6 @@ class ChatsPanelProvider extends PanelProvider
             ->clearChatAction()
             ->deleteChatAction()
             ->redirectToHomeAction()
-            ->deleteMessageActions()
-            ->webPushNotifications();
+            ->deleteMessageActions();
     }
 }

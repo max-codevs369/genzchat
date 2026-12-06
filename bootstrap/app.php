@@ -13,6 +13,8 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->statefulApi();
+        $middleware->redirectUsersTo('/chats');
+        $middleware->validateCsrfTokens(except: ['push/renew']);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         //

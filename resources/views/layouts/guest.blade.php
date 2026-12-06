@@ -1,117 +1,58 @@
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
-
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>{{ config('app.name') }}</title>
-    <link rel="preconnect" href="https://fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700&display=swap" rel="stylesheet" />
-    <script>
-        if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
-            document.documentElement.classList.add('dark');
-        }
-        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
-            e.matches ? document.documentElement.classList.add('dark') : document.documentElement.classList.remove('dark');
-        });
-    </script>
-    
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
-    <link rel="manifest" href="/manifest.json">
-    <meta name="theme_color" content="#ffffff">
-    @laravelPwa
+    @include('partials.head')
+    <title>{{ isset($title) ? $title.' · '.config('app.name') : config('app.name') }}</title>
+    @vite(['resources/css/app.css', 'resources/js/guest.js'])
 </head>
 
-<body class="font-sans antialiased min-h-screen bg-zinc-100 dark:bg-zinc-950 transition-colors">
+<body class="min-h-dvh bg-zinc-50 font-sans text-zinc-900 antialiased dark:bg-zinc-950 dark:text-white">
+    <div class="grid min-h-dvh lg:grid-cols-[1.05fr_1fr]">
 
-    <div id="install-banner" class="hidden fixed top-0 left-0 right-0 bg-white dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800 px-4 py-3 shadow-md z-50">
-        <div class="flex items-center justify-between gap-3 max-w-md mx-auto">
-            <div class="flex items-center gap-3">
-                <div>
-                    <p class="text-sm font-semibold text-zinc-900 dark:text-white">Install {{ config('app.name') }}</p>
-                    <p class="text-xs text-zinc-500 dark:text-zinc-400" id="install-instruction">Tambahkan ke layar utama</p>
-                </div>
+        <aside class="relative hidden overflow-hidden bg-gradient-to-br from-violet-700 via-violet-600 to-fuchsia-600 p-12 text-white lg:flex lg:flex-col lg:justify-between" aria-hidden="true">
+            <div class="absolute -right-24 -top-24 size-96 rounded-full bg-white/10"></div>
+            <div class="absolute -bottom-32 -left-20 size-[28rem] rounded-full bg-fuchsia-400/20"></div>
+
+            <div class="relative flex items-center gap-3">
+                <img src="/icon-192x192.png" alt="" width="44" height="44" class="size-11 rounded-2xl shadow-lg shadow-black/20">
+                <span class="text-xl font-bold tracking-tight">{{ config('app.name') }}</span>
             </div>
-            <div class="flex gap-2 shrink-0">
-                <button onclick="dismissBanner()" class="text-xs text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300 px-2 py-1">
-                    Nanti
+
+            <div class="relative mx-auto w-full max-w-md space-y-3">
+                <div class="w-fit max-w-[80%] rounded-2xl rounded-bl-md bg-white/15 px-4 py-2.5 text-[15px] backdrop-blur-sm">Nanti malam jadi nonton? 🍿</div>
+                <div class="ms-auto w-fit max-w-[80%] rounded-2xl rounded-br-md bg-white px-4 py-2.5 text-[15px] text-violet-800 shadow-lg">Jadi dong, aku pesan tiketnya sekarang</div>
+                <div class="w-fit max-w-[80%] rounded-2xl rounded-bl-md bg-white/15 px-4 py-2.5 text-[15px] backdrop-blur-sm">Mantap, kabari di grup ya!</div>
+            </div>
+
+            <div class="relative">
+                <h2 class="text-3xl font-bold leading-tight tracking-tight">Ngobrol cepat,<br>tetap nyambung kapan saja.</h2>
+                <ul class="mt-6 space-y-2.5 text-[15px] text-white/85">
+                    <li class="flex gap-2.5"><span>⚡</span>Pesan masuk saat itu juga, tanpa perlu muat ulang</li>
+                    <li class="flex gap-2.5"><span>🔔</span>Notifikasi tetap datang walau aplikasi ditutup</li>
+                    <li class="flex gap-2.5"><span>👥</span>Obrolan pribadi dan grup, lengkap dengan foto dan file</li>
+                </ul>
+            </div>
+        </aside>
+
+        <main class="flex flex-col px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top))] sm:px-8">
+            <div class="flex items-center justify-between lg:justify-end">
+                <a href="{{ url('/') }}" class="flex items-center gap-2.5 lg:hidden">
+                    <img src="/icon-192x192.png" alt="" width="36" height="36" class="size-9 rounded-xl">
+                    <span class="text-lg font-bold tracking-tight">{{ config('app.name') }}</span>
+                </a>
+                <button id="gz-install" type="button" hidden
+                    class="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-3.5 py-1.5 text-sm font-medium shadow-sm transition hover:border-violet-300 hover:text-violet-700 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:text-violet-300">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-4" aria-hidden="true"><path d="M10.75 2.75a.75.75 0 0 0-1.5 0v8.614L6.295 8.235a.75.75 0 1 0-1.09 1.03l4.25 4.5a.75.75 0 0 0 1.09 0l4.25-4.5a.75.75 0 0 0-1.09-1.03l-2.955 3.129V2.75Z"/><path d="M3.5 12.75a.75.75 0 0 0-1.5 0v2.5A2.75 2.75 0 0 0 4.75 18h10.5A2.75 2.75 0 0 0 18 15.25v-2.5a.75.75 0 0 0-1.5 0v2.5c0 .69-.56 1.25-1.25 1.25H4.75c-.69 0-1.25-.56-1.25-1.25v-2.5Z"/></svg>
+                    Pasang aplikasi
                 </button>
-                <button id="install-btn" onclick="installApp()" class="text-xs bg-blue-600 hover:bg-blue-500 text-white font-semibold px-3 py-1.5 rounded-lg transition">
-                    Install
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <div class="min-h-screen flex items-center justify-center">
-        <div class="w-full max-w-md px-6 py-8">
-            <div class="text-center mb-8">
-                <h1 class="text-2xl font-bold text-zinc-900 dark:text-white">{{ config('app.name') }}</h1>
-                <p class="text-zinc-500 dark:text-zinc-400 text-sm mt-1">Terhubung dengan siapa saja, kapan saja</p>
             </div>
 
-            <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-6 shadow-lg">
+            <div class="mx-auto flex w-full max-w-[400px] flex-1 flex-col justify-center py-10">
                 {{ $slot }}
             </div>
-        </div>
+
+            <p class="text-center text-xs text-zinc-400 dark:text-zinc-500">© {{ date('Y') }} {{ config('app.name') }}</p>
+        </main>
     </div>
-
-    <script>
-        let deferredPrompt;
-        const banner = document.getElementById('install-banner');
-        const instruction = document.getElementById('install-instruction');
-        const installBtn = document.getElementById('install-btn');
-
-        const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
-        const isSafari = /safari/i.test(navigator.userAgent) && !/chrome/i.test(navigator.userAgent);
-
-        function dismissBanner() {
-            banner.classList.add('hidden');
-            localStorage.setItem('installDismissed', '1');
-        }
-
-        function isStandalone() {
-            return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
-        }
-
-        function showBanner() {
-            if (isStandalone()) return; 
-            if (localStorage.getItem('installDismissed')) return; 
-            
-            banner.classList.remove('hidden');
-            installBtn.classList.remove('hidden'); 
-        }
-
-        window.addEventListener('beforeinstallprompt', (e) => {
-            e.preventDefault();
-            deferredPrompt = e;
-            instruction.textContent = 'Tambahkan ke layar utama';
-            showBanner();
-        });
-
-        setTimeout(() => {
-            showBanner();
-        }, 500);
-
-        function installApp() {
-            if (deferredPrompt) {
-                deferredPrompt.prompt();
-                deferredPrompt.userChoice.then((choiceResult) => {
-                    if (choiceResult.outcome === 'accepted') {
-                        banner.classList.add('hidden');
-                    }
-                    deferredPrompt = null;
-                });
-            } else {
-                if (isIos) {
-                    alert('Untuk install di iOS:\n\n1. Ketuk ikon Bagikan (Share) di menu bawah.\n2. Pilih "Tambah ke Layar Utama" (Add to Home Screen).');
-                } else {
-                    alert('Untuk install:\n\nBuka menu browser Anda (titik tiga di pojok), lalu pilih "Tambah ke Layar Utama" atau "Install App".');
-                }
-            }
-        }
-    </script>
 </body>
-
 </html>

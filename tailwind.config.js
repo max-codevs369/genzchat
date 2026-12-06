@@ -9,7 +9,6 @@ export default {
         './resources/views/**/*.blade.php',
         './resources/**/*.blade.php',
         './resources/**/*.js',
-        './resources/**/*.vue',
         './vendor/wirechat/wirechat/resources/**/*.blade.php',
         './vendor/wirechat/wirechat/resources/**/*.js',
     ],
@@ -17,7 +16,7 @@ export default {
     theme: {
         extend: {
             fontFamily: {
-                sans: ['Figtree', ...defaultTheme.fontFamily.sans],
+                sans: ['"Figtree Variable"', 'Figtree', ...defaultTheme.fontFamily.sans],
             },
         },
     },
