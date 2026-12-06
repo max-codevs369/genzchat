@@ -1,4 +1,4 @@
-const CACHE = 'genz-v3';
+const CACHE = 'genz-v4';
 const OFFLINE = '/offline.html';
 const PRECACHE = [OFFLINE, '/icon-192x192.png', '/badge-96.png', '/favicon.ico'];
 
@@ -61,7 +61,11 @@ self.addEventListener('push', (event) => {
     }
     const url = data.data?.url || data.url || '/chats';
 
-    event.waitUntil((async () => {
+    const ack = data.data?.ack;
+
+    const acked = ack ? fetch(ack, { method: 'POST', credentials: 'omit', keepalive: true }).catch(() => {}) : Promise.resolve();
+
+    event.waitUntil(Promise.all([acked, (async () => {
         const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
         clients.forEach((client) => client.postMessage({ type: 'gz:push', url }));
         if (lookingAt(clients, url)) return;
@@ -75,7 +79,7 @@ self.addEventListener('push', (event) => {
             timestamp: Date.now(),
             data: { url },
         });
-    })());
+    })()]));
 });
 
 self.addEventListener('notificationclick', (event) => {

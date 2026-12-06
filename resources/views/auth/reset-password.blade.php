@@ -1,6 +1,6 @@
 <x-guest-layout title="Kata sandi baru">
-    <h1 class="text-[1.75rem] font-bold tracking-tight">Buat kata sandi baru</h1>
-    <p class="mt-1.5 text-[15px] text-zinc-500 dark:text-zinc-400">Setelah ini kamu bisa langsung masuk lagi.</p>
+    <h1 class="text-center text-2xl font-semibold">Buat kata sandi baru</h1>
+    <p class="mt-1.5 text-center text-[15px] text-[#6d7883] dark:text-[#8596a8]">Setelah ini kamu bisa langsung masuk lagi.</p>
 
     <form method="POST" action="{{ route('password.store') }}" class="mt-8 space-y-5" data-busy="Menyimpan…">
         @csrf

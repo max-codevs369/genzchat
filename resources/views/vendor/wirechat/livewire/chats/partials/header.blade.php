@@ -12,7 +12,7 @@
         @if (isset($heading))
             <div class="flex items-center gap-2.5 min-w-0" wire:ignore>
                 <span class="gz-mark" aria-hidden="true"></span>
-                <h2 class="text-[1.35rem] font-bold tracking-tight truncate dark:text-white" dusk="heading">{{ $heading }}</h2>
+                <h2 class="text-xl font-semibold truncate dark:text-white" dusk="heading">{{ $heading }}</h2>
             </div>
         @endif
 
@@ -42,7 +42,7 @@
             @endif
 
             <button type="button" @click="showProfile = !showProfile" :aria-expanded="showProfile" aria-label="Profil dan pengaturan" title="Profil dan pengaturan"
-                class="ms-1 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wc-brand-primary)] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-900">
+                class="ms-1 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wc-brand-primary)] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#17212b]">
                 @if ($me->getAvatarUrl())
                     <img src="{{ $me->getAvatarUrl() }}" alt="" width="34" height="34" class="size-[34px] rounded-full object-cover">
                 @else
@@ -57,32 +57,32 @@
         x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 translate-y-3 sm:translate-y-0 sm:scale-95" x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
         x-transition:leave="transition ease-in duration-150" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"
         role="dialog" aria-modal="true" aria-label="Profil dan pengaturan"
-        class="fixed inset-x-0 bottom-0 z-50 max-h-[88dvh] overflow-y-auto rounded-t-3xl bg-white shadow-2xl ring-1 ring-black/5 dark:bg-zinc-900 dark:ring-white/10 sm:absolute sm:inset-x-auto sm:bottom-auto sm:right-3 sm:top-16 sm:w-80 sm:rounded-2xl pb-[env(safe-area-inset-bottom)]">
+        class="fixed inset-x-0 bottom-0 z-50 max-h-[88dvh] overflow-y-auto rounded-t-3xl bg-white shadow-2xl ring-1 ring-black/5 dark:bg-[#17212b] dark:ring-white/10 sm:absolute sm:inset-x-auto sm:bottom-auto sm:right-3 sm:top-16 sm:w-80 sm:rounded-2xl pb-[env(safe-area-inset-bottom)]">
         <livewire:edit-profile />
     </div>
 
     <div x-data="gzNotif" x-cloak x-show="state === 'off' && !dismissed" x-transition.opacity
-        class="mt-2 flex items-start gap-3 rounded-2xl border border-violet-500/25 bg-violet-500/[.07] p-3">
+        class="mt-2 flex items-start gap-3 rounded-2xl bg-[#3390ec]/[.08] p-3 dark:bg-[#3390ec]/[.12]">
         <span class="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-[var(--wc-brand-primary)] text-white" aria-hidden="true">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-4"><path fill-rule="evenodd" d="M10 2a6 6 0 0 0-6 6c0 1.887-.454 3.665-1.257 5.234a.75.75 0 0 0 .515 1.076 32.91 32.91 0 0 0 3.256.508 3.5 3.5 0 0 0 6.972 0 32.903 32.903 0 0 0 3.256-.508.75.75 0 0 0 .515-1.076A11.448 11.448 0 0 1 16 8a6 6 0 0 0-6-6Zm0 14.5a2 2 0 0 1-1.95-1.557 33.54 33.54 0 0 0 3.9 0A2 2 0 0 1 10 16.5Z" clip-rule="evenodd"/></svg>
         </span>
         <div class="min-w-0 flex-1">
-            <p class="text-sm font-semibold dark:text-white">Jangan sampai ketinggalan pesan</p>
-            <p class="mt-0.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400" x-text="iosHint ? 'Di iPhone, pasang dulu lewat Bagikan → Tambah ke Layar Utama, lalu buka dari ikon GenZ Chat.' : 'Nyalakan notifikasi supaya pesan tetap masuk walau aplikasi sedang ditutup.'"></p>
+            <p class="text-sm font-semibold dark:text-white">Biar nggak ketinggalan chat</p>
+            <p class="mt-0.5 text-xs leading-relaxed text-[#5f6b76] dark:text-[#8596a8]" x-text="iosHint ? 'Di iPhone, pasang dulu lewat Bagikan → Tambah ke Layar Utama, lalu buka dari ikon GenZ Chat.' : 'Nyalakan notifikasi biar chat dari teman tetap masuk walau aplikasinya ditutup.'"></p>
             <div class="mt-2 flex gap-2">
-                <button type="button" x-show="!iosHint" @click="toggle()" :disabled="busy" class="rounded-full bg-[var(--wc-brand-primary)] px-3.5 py-1.5 text-xs font-semibold text-white transition hover:brightness-110 disabled:opacity-60" x-text="busy ? 'Menyalakan…' : 'Nyalakan'">Nyalakan</button>
-                <button type="button" @click="dismiss()" class="rounded-full px-3 py-1.5 text-xs font-medium text-zinc-600 transition hover:bg-black/5 dark:text-zinc-300 dark:hover:bg-white/10">Nanti saja</button>
+                <button type="button" x-show="!iosHint" @click="toggle()" :disabled="busy" class="rounded-full bg-[#2475c9] px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#1f68b4] disabled:opacity-60" x-text="busy ? 'Menyalakan…' : 'Nyalakan'">Nyalakan</button>
+                <button type="button" @click="dismiss()" class="rounded-full px-3 py-1.5 text-xs font-medium text-[#5f6b76] transition hover:bg-black/5 dark:text-[#aab6c2] dark:hover:bg-white/10">Nanti saja</button>
             </div>
         </div>
     </div>
 
     @if ($chatsSearch)
         <section class="mt-3">
-            <div class="flex items-center gap-2 px-3 rounded-xl dark:bg-[var(--wc-dark-secondary)] bg-[var(--wc-light-secondary)] focus-within:ring-2 focus-within:ring-[var(--wc-brand-primary)] transition">
+            <div class="flex items-center gap-2 px-3 rounded-full dark:bg-[#242f3d] bg-[#f1f3f4] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#3390ec] dark:focus-within:bg-[#17212b] transition">
                 <label for="chats-search-field" class="shrink-0">
                     <span class="sr-only">Cari obrolan</span>
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.6"
-                        stroke="currentColor" class="size-5 text-zinc-500 dark:text-zinc-400" aria-hidden="true">
+                        stroke="currentColor" class="size-5 text-[#8a96a3]" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round"
                             d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
                     </svg>

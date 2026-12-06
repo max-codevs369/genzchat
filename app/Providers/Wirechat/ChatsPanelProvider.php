@@ -4,7 +4,7 @@ namespace App\Providers\Wirechat;
 
 use Wirechat\Wirechat\Panel;
 use Wirechat\Wirechat\PanelProvider;
-use Wirechat\Wirechat\Support\Color;
+use Wirechat\Wirechat\Support\Enums\UnreadIndicatorType;
 
 class ChatsPanelProvider extends PanelProvider
 {
@@ -17,10 +17,14 @@ class ChatsPanelProvider extends PanelProvider
             ->default()
             ->layout('layouts.chat')
             ->favicon(asset('favicon.ico'))
-            ->colors(['primary' => Color::Violet])
-            ->heading('Obrolan')
+            ->colors([
+                'primary' => [500 => '#3390ec'],
+                'gray' => [50 => '#f7f9fb', 100 => '#f1f4f7', 200 => '#e4e9ee'],
+                'dark' => [700 => '#2b3a4a', 800 => '#202b36', 900 => '#17212b'],
+            ])
+            ->heading('Chat')
             ->chatsSearch()
-            ->unreadIndicator()
+            ->unreadIndicator(type: UnreadIndicatorType::Count)
             ->attachments()
             ->fileAttachments()
             ->mediaAttachments()

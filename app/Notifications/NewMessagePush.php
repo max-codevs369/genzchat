@@ -14,6 +14,7 @@ class NewMessagePush extends Notification
         private string $url,
         private string $tag,
         private ?string $icon = null,
+        private ?string $ack = null,
     ) {
     }
 
@@ -32,7 +33,7 @@ class NewMessagePush extends Notification
             ->tag($this->tag)
             ->renotify()
             ->vibrate([180, 80, 180])
-            ->data(['url' => $this->url])
+            ->data(array_filter(['url' => $this->url, 'ack' => $this->ack]))
             ->options(['TTL' => 86400, 'urgency' => 'high', 'topic' => substr(preg_replace('/[^A-Za-z0-9_-]/', '', $this->tag), 0, 32)]);
     }
 }

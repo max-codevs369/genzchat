@@ -4,8 +4,10 @@ namespace App\Jobs;
 
 use App\Models\User;
 use App\Notifications\NewMessagePush;
+use App\Support\Receipts;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Wirechat\Wirechat\Facades\Wirechat;
 use Wirechat\Wirechat\Models\Message;
@@ -28,7 +30,7 @@ class SendMessagePush
 
         $sender = $message->participant?->participantable;
         $senderName = $sender?->wirechat_name ?? $sender?->name ?? 'Seseorang';
-        $text = $this->preview($message);
+        $text = Receipts::preview($message);
         $conversation = $message->conversation;
         $isGroup = $conversation->isGroup();
 
@@ -48,32 +50,15 @@ class SendMessagePush
             return;
         }
 
-        $notification = new NewMessagePush($title, Str::limit($body, 140), $url, 'chat-'.$conversation->id, $icon);
+        User::whereIn('id', $recipients)->whereHas('pushSubscriptions')->each(function (User $user) use ($title, $body, $url, $conversation, $icon, $message) {
+            $ack = URL::temporarySignedRoute('receipts.push', now()->addDays(2), ['user' => $user->id, 'message' => $message->id]);
+            $notification = new NewMessagePush($title, Str::limit($body, 140), $url, 'chat-'.$conversation->id, $icon, $ack);
 
-        User::whereIn('id', $recipients)->whereHas('pushSubscriptions')->each(function (User $user) use ($notification) {
             try {
                 $user->notify($notification);
             } catch (\Throwable $e) {
                 Log::warning('push: failed for user '.$user->id.': '.$e->getMessage());
             }
         });
-    }
-
-    private function preview(Message $message): string
-    {
-        $body = trim((string) $message->body);
-
-        if ($body !== '') {
-            return $body;
-        }
-
-        $mime = (string) $message->attachment?->mime_type;
-
-        return match (true) {
-            str_starts_with($mime, 'image/') => '📷 Foto',
-            str_starts_with($mime, 'video/') => '🎬 Video',
-            str_starts_with($mime, 'audio/') => '🎤 Pesan suara',
-            default => '📎 Lampiran',
-        };
     }
 }

@@ -1,9 +1,11 @@
 import './echo';
 import { registerAlpine, registerWorker, syncPush, watchLogout } from './push';
 import { toast } from './toast';
+import { initChat, registerChat } from './chat';
 
 document.addEventListener('alpine:init', () => {
     registerAlpine(window.Alpine);
+    registerChat(window.Alpine);
     window.Alpine.store('gzPush').refresh();
 });
 
@@ -14,3 +16,4 @@ registerWorker()
     .then(() => window.Alpine?.store('gzPush')?.refresh());
 
 watchLogout();
+initChat();

@@ -1,4 +1,3 @@
-@import '@fontsource-variable/figtree';
 @import '../../vendor/wirechat/wirechat/resources/css/app.css';
 
 @tailwind base;
@@ -9,6 +8,35 @@
     :root {
         color-scheme: light dark;
         -webkit-tap-highlight-color: transparent;
+        --gz-text: #0f1419;
+        --gz-muted: #6d7883;
+        --gz-panel: #ffffff;
+        --gz-bubble-in: #ffffff;
+        --gz-bubble-out: #d8edff;
+        --gz-meta-out: #3f6c93;
+        --gz-tick: #7b8c9c;
+        --gz-tick-read: #0f78e0;
+        --gz-quote-bg: rgba(51, 144, 236, 0.1);
+        --gz-wave: #b4c9dc;
+        --gz-wave-out: #93b9db;
+        --gz-wall: linear-gradient(150deg, #b9d9f0 0%, #c9e3dc 52%, #e2ebc6 100%);
+        --gz-doodles: url('/images/doodles-light.svg');
+    }
+
+    .dark {
+        --gz-text: #f3f6f9;
+        --gz-muted: #8596a8;
+        --gz-panel: #17212b;
+        --gz-bubble-in: #182533;
+        --gz-bubble-out: #2b5278;
+        --gz-meta-out: #b3cde6;
+        --gz-tick: #8eaacb;
+        --gz-tick-read: #6dd0ff;
+        --gz-quote-bg: rgba(109, 184, 255, 0.12);
+        --gz-wave: #3c5266;
+        --gz-wave-out: #6f9cc6;
+        --gz-wall: linear-gradient(160deg, #0f1a26 0%, #0e1621 60%, #111d1c 100%);
+        --gz-doodles: url('/images/doodles-dark.svg');
     }
 
     html {
@@ -22,27 +50,27 @@
 
 @layer components {
     .gz-mark {
-        @apply inline-block size-7 shrink-0 rounded-[9px];
+        @apply inline-block size-8 shrink-0 rounded-full;
         background: url('/icon-96x96.png') center / cover no-repeat;
     }
 
     .gz-icon-btn {
-        @apply grid size-10 place-items-center rounded-full text-zinc-700 transition hover:bg-black/5 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wc-brand-primary)] disabled:opacity-50 dark:text-zinc-200 dark:hover:bg-white/10;
+        @apply grid size-10 shrink-0 place-items-center rounded-full text-[#707579] transition-colors hover:bg-black/5 active:bg-black/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3390ec] disabled:opacity-50 dark:text-[#aaaaaa] dark:hover:bg-white/10;
     }
 
     .gz-initials {
         @apply grid shrink-0 place-items-center rounded-full font-semibold text-white;
-        background: linear-gradient(135deg, #8b5cf6, #d946ef);
+        background: linear-gradient(180deg, #6ec3f5, #3390ec);
     }
 
     .gz-toasts {
         @apply pointer-events-none fixed inset-x-0 z-[100] flex flex-col items-center gap-2 px-4;
-        bottom: calc(1rem + env(safe-area-inset-bottom));
+        bottom: calc(5.5rem + env(safe-area-inset-bottom));
     }
 
     .gz-toast {
-        @apply max-w-sm rounded-2xl bg-zinc-900/95 px-4 py-2.5 text-center text-sm font-medium text-white shadow-lg dark:bg-white/95 dark:text-zinc-900;
-        animation: gz-toast-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+        @apply max-w-sm rounded-xl bg-[#202b36]/95 px-4 py-2.5 text-center text-sm text-white shadow-lg;
+        animation: gz-toast-in 0.2s ease-out backwards;
     }
 
     .gz-toast-out {
@@ -50,22 +78,473 @@
     }
 
     .gz-field {
-        @apply w-full rounded-xl border border-zinc-200 bg-white px-4 py-3 text-[15px] text-zinc-900 placeholder-zinc-400 shadow-sm transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/15 dark:border-zinc-700/80 dark:bg-zinc-900 dark:text-white dark:placeholder-zinc-500;
+        @apply w-full rounded-xl border border-[#dfe1e5] bg-white px-4 py-3 text-[15px] text-[#0f1419] placeholder-[#9aa3ab] transition focus:border-[#3390ec] focus:outline-none focus:ring-0 dark:border-[#2f3d4c] dark:bg-[#17212b] dark:text-white dark:placeholder-[#6d7883];
+    }
+
+    .gz-field:focus {
+        box-shadow: inset 0 0 0 1px #3390ec;
     }
 
     .gz-btn {
-        @apply inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-br from-violet-600 to-fuchsia-600 px-4 py-3 text-[15px] font-semibold text-white shadow-lg shadow-violet-600/25 transition hover:brightness-110 active:scale-[.99] focus:outline-none focus-visible:ring-4 focus-visible:ring-violet-500/30 disabled:cursor-wait disabled:opacity-70;
+        @apply inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#2475c9] px-4 py-3 text-[15px] font-semibold text-white transition hover:bg-[#1f68b4] active:bg-[#1b5fa5] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#3390ec]/30 disabled:cursor-wait disabled:opacity-70;
     }
 
     .gz-link {
-        @apply font-semibold text-violet-700 underline-offset-4 transition hover:underline dark:text-violet-300;
+        @apply font-semibold text-[#1f6fc5] underline-offset-4 hover:underline dark:text-[#6ab3f3];
+    }
+
+    .gz-reveal .gz-eye-off {
+        display: none;
+    }
+
+    .gz-reveal[aria-pressed='true'] .gz-eye-on {
+        display: none;
+    }
+
+    .gz-reveal[aria-pressed='true'] .gz-eye-off {
+        display: block;
+    }
+
+    .gz-wallpaper {
+        background: var(--gz-panel);
+    }
+
+    @media (min-width: 640px) {
+        .gz-wallpaper {
+            background-image: var(--gz-doodles), var(--gz-wall);
+            background-size: 420px 420px, cover;
+        }
     }
 }
 
+.gz-thread {
+    --swipe: 0px;
+    background-image: var(--gz-doodles), var(--gz-wall);
+    background-size: 420px 420px, cover;
+}
+
+.gz-date {
+    @apply sticky top-1 z-20 mx-auto my-2 flex justify-center;
+}
+
+.gz-date span {
+    @apply rounded-full bg-black/25 px-3 py-1 text-[13px] font-medium capitalize text-white dark:bg-black/40;
+}
+
+.gz-row {
+    @apply relative mt-2 flex items-end gap-1.5;
+    touch-action: pan-y;
+}
+
+.gz-row.is-joined {
+    @apply mt-0.5;
+}
+
+.gz-row.is-out {
+    @apply justify-end;
+}
+
+.gz-row-avatar {
+    @apply w-8 shrink-0;
+}
+
+.gz-row-body {
+    @apply flex min-w-0 items-center gap-1;
+    max-width: min(86%, 34rem);
+    transform: translateX(var(--swipe));
+    transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.gz-row.is-swiping .gz-row-body {
+    transition: none;
+}
+
+.is-in .gz-actions {
+    order: 2;
+}
+
+.gz-stack {
+    @apply flex min-w-0 flex-col items-start gap-0.5;
+}
+
+.is-out .gz-stack {
+    @apply items-end;
+}
+
+.gz-swipe-icon {
+    @apply pointer-events-none absolute left-1 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-full bg-black/25 text-white opacity-0 dark:bg-white/15;
+    transition: opacity 0.15s, transform 0.15s;
+}
+
+.gz-swipe-icon svg {
+    @apply size-4;
+}
+
+.gz-row.is-swiping .gz-swipe-icon {
+    opacity: 0.5;
+}
+
+.gz-row.is-ready .gz-swipe-icon {
+    opacity: 1;
+    transform: translateY(-50%) scale(1.12);
+}
+
+.gz-actions {
+    @apply flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity;
+}
+
+@media (hover: hover) {
+    .gz-row-body:hover .gz-actions,
+    .gz-actions:focus-within {
+        opacity: 1;
+    }
+}
+
+.gz-row.is-menu .gz-actions {
+    opacity: 1;
+}
+
+.gz-action-btn {
+    @apply grid size-7 place-items-center rounded-full bg-black/20 text-white transition hover:bg-black/35 dark:bg-white/10 dark:hover:bg-white/20;
+}
+
+.gz-bubble {
+    @apply relative min-w-0 max-w-full rounded-[18px] px-2.5 py-1.5 text-[15px] leading-[1.35];
+    background: var(--gz-bubble-in);
+    color: var(--gz-text);
+    box-shadow: 0 1px 1.5px rgba(16, 35, 47, 0.13);
+}
+
+.is-out .gz-bubble {
+    background: var(--gz-bubble-out);
+}
+
+.is-in.is-joined .gz-bubble {
+    border-top-left-radius: 6px;
+}
+
+.is-out.is-joined .gz-bubble {
+    border-top-right-radius: 6px;
+}
+
+.gz-bubble.has-tail::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    width: 11px;
+    height: 17px;
+    background: inherit;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 17'%3E%3Cpath d='M11 0v17H1.6C.4 17-.4 15.6.4 14.6 4 10.4 7 6.6 11 0Z'/%3E%3C/svg%3E") no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 17'%3E%3Cpath d='M11 0v17H1.6C.4 17-.4 15.6.4 14.6 4 10.4 7 6.6 11 0Z'/%3E%3C/svg%3E") no-repeat;
+}
+
+.is-in .gz-bubble.has-tail {
+    border-bottom-left-radius: 4px;
+}
+
+.is-in .gz-bubble.has-tail::after {
+    left: -8px;
+}
+
+.is-out .gz-bubble.has-tail {
+    border-bottom-right-radius: 4px;
+}
+
+.is-out .gz-bubble.has-tail::after {
+    right: -8px;
+    transform: scaleX(-1);
+}
+
+.gz-text {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.gz-text a {
+    @apply text-[#1f6fc5] underline-offset-2 hover:underline dark:text-[#6ab3f3];
+}
+
+.gz-meta-spacer {
+    display: inline-block;
+    width: 2.75rem;
+    height: 0.9em;
+    vertical-align: baseline;
+}
+
+.is-out .gz-meta-spacer {
+    width: 4rem;
+}
+
+.gz-meta.is-pinned {
+    position: absolute;
+    right: 0.6rem;
+    bottom: 0.35rem;
+    top: auto;
+    float: none;
+    margin: 0;
+}
+
+.gz-meta {
+    @apply relative float-right ms-3 inline-flex select-none items-center gap-0.5 whitespace-nowrap text-[11.5px] leading-none;
+    top: 0.45rem;
+    margin-top: -0.1rem;
+    color: var(--gz-muted);
+}
+
+.is-out .gz-meta {
+    color: var(--gz-meta-out);
+}
+
+.gz-meta.is-floating {
+    @apply absolute bottom-1.5 right-1.5 top-auto float-none m-0 rounded-full bg-black/40 px-1.5 py-[3px] text-white;
+}
+
+.gz-ticks {
+    @apply inline-flex;
+    color: var(--gz-tick);
+    transition: color 0.2s;
+}
+
+.gz-ticks svg {
+    width: 17px;
+    height: 11px;
+}
+
+.gz-ticks[data-state='read'] {
+    color: var(--gz-tick-read);
+}
+
+.gz-ticks[data-state='sent'] .gz-tick-2 {
+    display: none;
+}
+
+.gz-ticks[data-state='sent'] svg {
+    transform: translateX(2px);
+}
+
+.gz-meta.is-floating .gz-ticks {
+    color: rgba(255, 255, 255, 0.9);
+}
+
+.gz-meta.is-floating .gz-ticks[data-state='read'] {
+    color: #8fd6ff;
+}
+
+.gz-list-ticks .gz-ticks svg {
+    width: 18px;
+    height: 12px;
+}
+
+.gz-sender {
+    @apply mb-0.5 truncate text-[13.5px] font-semibold;
+}
+
+.gz-quote {
+    @apply mb-1 mt-0.5 flex w-full min-w-[9rem] flex-col rounded-md border-s-[3px] border-[#3390ec] px-2 py-1 text-start transition hover:brightness-95;
+    background: var(--gz-quote-bg);
+}
+
+.gz-quote-name {
+    @apply truncate text-[13px] font-semibold text-[#1f6fc5] dark:text-[#6ab3f3];
+}
+
+.gz-quote-text {
+    @apply truncate text-[13px];
+    color: var(--gz-muted);
+}
+
+.gz-media-bubble {
+    @apply p-1;
+}
+
+.gz-media {
+    @apply relative overflow-hidden rounded-[14px];
+}
+
+.gz-media img {
+    @apply block h-auto bg-black/5 object-cover;
+    max-width: min(20rem, 68vw);
+    max-height: 22rem;
+}
+
+.gz-sticker {
+    @apply relative pb-5;
+}
+
+.gz-sticker img {
+    @apply size-36 select-none sm:size-40;
+}
+
+.gz-sticker .gz-meta.is-floating {
+    @apply bottom-0;
+}
+
+.gz-emoji p {
+    @apply text-6xl leading-tight;
+}
+
+.gz-voice-bubble {
+    @apply pe-3 ps-2;
+}
+
+.gz-voice {
+    @apply flex items-center gap-2.5 py-0.5;
+    width: min(17rem, 64vw);
+}
+
+.gz-voice-play {
+    @apply grid size-11 shrink-0 place-items-center rounded-full bg-[#3390ec] text-white transition active:scale-95;
+}
+
+.is-out .gz-voice-play {
+    @apply bg-[#3d8fde] dark:bg-[#5ea8ee];
+}
+
+.gz-voice-wave {
+    @apply flex h-7 cursor-pointer items-center gap-[2px] focus:outline-none;
+}
+
+.gz-voice-wave i {
+    @apply block min-w-[2px] max-w-[3px] flex-1 rounded-full;
+    background: var(--gz-wave);
+    transition: background-color 0.12s;
+}
+
+.is-out .gz-voice-wave i {
+    background: var(--gz-wave-out);
+}
+
+.gz-voice-wave i.is-played {
+    background: #3390ec;
+}
+
+.is-out .gz-voice-wave i.is-played {
+    @apply bg-[#2a77c6] dark:bg-white;
+}
+
+.gz-voice-foot {
+    @apply mt-1 flex items-center gap-1.5 text-xs;
+    color: var(--gz-muted);
+}
+
+.is-out .gz-voice-foot {
+    color: var(--gz-meta-out);
+}
+
+.gz-voice-foot .gz-meta {
+    @apply static float-none ms-auto mt-0;
+}
+
+.gz-voice-rate {
+    @apply rounded-full bg-black/10 px-1.5 py-px text-[11px] font-semibold dark:bg-white/15;
+}
+
+.gz-file {
+    @apply flex items-center gap-2.5 rounded-xl p-1.5 pe-3;
+    width: min(17rem, 64vw);
+}
+
+.gz-file-icon {
+    @apply grid size-11 shrink-0 place-items-center rounded-full bg-[#3390ec] text-white;
+}
+
+.gz-flash {
+    animation: gz-flash 1.4s ease-out;
+}
+
+.gz-composer {
+    background: var(--gz-panel);
+    border-top: 1px solid rgba(0, 0, 0, 0.06);
+    padding-bottom: env(safe-area-inset-bottom);
+}
+
+.dark .gz-composer {
+    border-top-color: #101921;
+}
+
+.gz-composer > section:last-child {
+    @apply py-2 sm:px-3;
+}
+
+.gz-composer textarea {
+    @apply py-2.5 text-[15px];
+}
+
+.gz-send {
+    @apply grid size-11 shrink-0 place-items-center rounded-full bg-[#3390ec] text-white shadow-sm transition active:scale-95 disabled:cursor-progress disabled:opacity-60;
+}
+
+.gz-mic {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+}
+
+.gz-mic.is-recording {
+    transform: scale(1.3);
+    box-shadow: 0 0 0 7px rgba(51, 144, 236, 0.22);
+}
+
+.gz-recorder {
+    @apply absolute inset-y-0 left-0 z-20 flex items-center gap-2.5 px-1;
+    right: 3.4rem;
+    background: var(--gz-panel);
+    color: var(--gz-text);
+}
+
+.gz-recorder.is-locked {
+    right: 0;
+}
+
+.gz-rec-dot {
+    @apply size-2.5 shrink-0 rounded-full bg-[#e53935];
+    animation: gz-blink 1s ease-in-out infinite;
+}
+
+.gz-rec-wave {
+    @apply flex h-7 min-w-0 flex-1 items-center justify-end gap-[2px] overflow-hidden;
+}
+
+.gz-rec-wave i {
+    @apply block w-[3px] shrink-0 rounded-full bg-[#3390ec];
+    transition: height 0.08s linear;
+}
+
+.gz-rec-hint {
+    @apply hidden shrink-0 whitespace-nowrap text-sm sm:block;
+    color: var(--gz-muted);
+}
+
+.gz-sticker-panel {
+    @apply max-h-72 w-full overflow-y-auto border-b border-black/5 px-2 py-2.5 dark:border-white/5;
+}
+
+.gz-sticker-pick {
+    @apply grid place-items-center rounded-xl p-1 transition hover:bg-black/5 active:scale-95 dark:hover:bg-white/10;
+}
+
+.gz-sticker-pick img {
+    @apply size-[4.5rem] select-none;
+}
+
+.gz-reply-bar {
+    @apply flex items-center gap-2.5 px-2 pt-2 sm:px-4;
+}
+
 @keyframes gz-toast-in {
-    from { opacity: 0; transform: translateY(8px) scale(0.98); }
+    from { opacity: 0; transform: translateY(8px); }
 }
 
 @keyframes gz-toast-out {
     to { opacity: 0; transform: translateY(6px); }
+}
+
+@keyframes gz-blink {
+    50% { opacity: 0.25; }
+}
+
+@keyframes gz-flash {
+    0%, 30% { background-color: rgba(51, 144, 236, 0.22); }
+    100% { background-color: transparent; }
 }

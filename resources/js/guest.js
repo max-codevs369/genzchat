@@ -25,11 +25,19 @@ button?.addEventListener('click', async () => {
 
 document.querySelectorAll('[data-reveal]').forEach((toggle) => {
     const input = document.getElementById(toggle.dataset.reveal);
+    if (!input) return;
+    toggle.addEventListener('pointerdown', (e) => e.preventDefault());
     toggle.addEventListener('click', () => {
         const show = input.type === 'password';
+        const start = input.selectionStart;
+        const end = input.selectionEnd;
         input.type = show ? 'text' : 'password';
+        const label = show ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi';
         toggle.setAttribute('aria-pressed', String(show));
-        toggle.setAttribute('aria-label', show ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi');
+        toggle.setAttribute('aria-label', label);
+        toggle.title = label;
+        input.focus({ preventScroll: true });
+        if (start !== null) input.setSelectionRange(start, end);
     });
 });
 

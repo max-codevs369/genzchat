@@ -6,6 +6,9 @@
 @endphp
 <head>
     @include('partials.head')
+    @auth
+        <meta name="gz-user-channel" content="{{ $currentPanel->getId() }}.participant.{{ \Wirechat\Wirechat\Helpers\MorphClassResolver::encode(auth()->user()->getMorphClass()) }}.{{ auth()->id() }}">
+    @endauth
     <title>{{ $title }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles

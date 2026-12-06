@@ -3,6 +3,10 @@
 namespace App\Providers;
 
 use App\Jobs\SendMessagePush;
+use App\Livewire\Chat;
+use App\Support\Receipts;
+use Livewire\Livewire;
+use Wirechat\Wirechat\Models\Participant;
 use Illuminate\Support\Facades\URL;
 use Wirechat\Wirechat\Models\Message;
 use Illuminate\Support\ServiceProvider;
@@ -31,6 +35,14 @@ class AppServiceProvider extends ServiceProvider
         Message::created(function (Message $message) {
             SendMessagePush::dispatchAfterResponse($message->id);
         });
+
+        Participant::updated(function (Participant $participant) {
+            if ($participant->wasChanged('conversation_read_at')) {
+                Receipts::broadcast($participant);
+            }
+        });
+
+        $this->app->booted(fn () => Livewire::component('wirechat.chat', Chat::class));
 
         VerifyEmail::toMailUsing(function ($notifiable, $url) {
             return (new MailMessage)

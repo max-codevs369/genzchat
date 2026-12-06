@@ -1,12 +1,12 @@
 <x-guest-layout title="Masuk">
-    <h1 class="text-[1.75rem] font-bold tracking-tight">Selamat datang kembali 👋</h1>
-    <p class="mt-1.5 text-[15px] text-zinc-500 dark:text-zinc-400">Masuk untuk melanjutkan obrolanmu.</p>
+    <h1 class="text-center text-2xl font-semibold">Masuk</h1>
+    <p class="mt-1.5 text-center text-[15px] text-[#6d7883] dark:text-[#8596a8]">Pakai email dan kata sandi yang kamu daftarkan.</p>
 
     @if (session('status'))
         <p class="mt-6 rounded-xl bg-emerald-500/10 px-4 py-3 text-sm font-medium text-emerald-700 dark:text-emerald-400" role="status">{{ session('status') }}</p>
     @endif
 
-    <form method="POST" action="{{ route('login') }}" class="mt-8 space-y-5" data-busy="Masuk…">
+    <form method="POST" action="{{ route('login') }}" class="mt-7 space-y-4" data-busy="Masuk…">
         @csrf
 
         <x-gz.field name="email" type="email" label="Email" required autofocus autocomplete="username" inputmode="email" placeholder="nama@email.com" />
@@ -19,17 +19,17 @@
             </x-slot:aside>
         </x-gz.field>
 
-        <label for="remember_me" class="flex w-fit cursor-pointer items-center gap-2.5 text-sm text-zinc-600 dark:text-zinc-400">
+        <label for="remember_me" class="flex w-fit cursor-pointer items-center gap-2.5 text-sm text-[#4a5561] dark:text-[#aab6c2]">
             <input id="remember_me" type="checkbox" name="remember" checked
-                class="size-[18px] rounded-md border-zinc-300 text-violet-600 focus:ring-violet-500/30 dark:border-zinc-600 dark:bg-zinc-900">
-            Tetap masuk di perangkat ini
+                class="size-[18px] rounded-[5px] border-[#c4cbd2] text-[#3390ec] focus:ring-[#3390ec]/30 dark:border-[#3a4a5a] dark:bg-[#17212b]">
+            Ingat saya di HP ini
         </label>
 
         <button type="submit" class="gz-btn">Masuk</button>
     </form>
 
-    <p class="mt-8 text-center text-sm text-zinc-500 dark:text-zinc-400">
+    <p class="mt-7 text-center text-sm text-[#6d7883] dark:text-[#8596a8]">
         Belum punya akun?
-        <a href="{{ route('register') }}" class="gz-link">Daftar gratis</a>
+        <a href="{{ route('register') }}" class="gz-link">Daftar dulu</a>
     </p>
 </x-guest-layout>
