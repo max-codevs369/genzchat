@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tidak Ada Koneksi</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Figtree', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #f4f4f5;
+            color: #18181b;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            body {
+                background-color: #09090b;
+                color: #fafafa;
+            }
+
+            .card {
+                background-color: #18181b !important;
+                border-color: #27272a !important;
+            }
+
+            .subtitle {
+                color: #a1a1aa !important;
+            }
+
+            .btn {
+                background-color: #2563eb !important;
+            }
+
+            .btn:hover {
+                background-color: #1d4ed8 !important;
+            }
+        }
+
+        .card {
+            background-color: #ffffff;
+            border: 1px solid #e4e4e7;
+            border-radius: 16px;
+            padding: 48px 40px;
+            max-width: 420px;
+            width: 90%;
+            text-align: center;
+            box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+        }
+
+        .icon {
+            width: 64px;
+            height: 64px;
+            background-color: #eff6ff;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 24px;
+        }
+
+        .icon svg {
+            width: 32px;
+            height: 32px;
+            color: #3b82f6;
+        }
+
+        .brand {
+            font-size: 13px;
+            font-weight: 600;
+            color: #3b82f6;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            margin-bottom: 12px;
+        }
+
+        h1 {
+            font-size: 22px;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+
+        .subtitle {
+            font-size: 14px;
+            color: #71717a;
+            line-height: 1.6;
+            margin-bottom: 32px;
+        }
+
+        .btn {
+            display: inline-block;
+            background-color: #2563eb;
+            color: #ffffff;
+            font-size: 14px;
+            font-weight: 600;
+            padding: 12px 28px;
+            border-radius: 10px;
+            border: none;
+            cursor: pointer;
+            text-decoration: none;
+            transition: background-color 0.2s;
+        }
+
+        .btn:hover {
+            background-color: #1d4ed8;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="icon">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8.288 15.038a5.25 5.25 0 0 1 7.424 0M5.106 11.856c3.807-3.808 9.98-3.808 13.788 0M1.924 8.674c5.565-5.565 14.587-5.565 20.152 0M12.53 18.22l-.53.53-.53-.53a.75.75 0 0 1 1.06 0Z" />
+            </svg>
+        </div>
+        <div class="brand">GenzChat</div>
+        <h1>Tidak Ada Koneksi</h1>
+        <p class="subtitle">Periksa koneksi internet Anda dan coba lagi. Pastikan Wi-Fi atau data seluler Anda aktif.</p>
+        <a href="/" class="btn">Coba Lagi</a>
+    </div>
+</body>
+</html>

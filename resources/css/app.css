@@ -1,0 +1,5 @@
+@import '../../vendor/wirechat/wirechat/resources/css/app.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
