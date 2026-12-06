@@ -23,7 +23,7 @@
 @layer components {
     .gz-mark {
         @apply inline-block size-7 shrink-0 rounded-[9px];
-        background: url('/icon-192x192.png') center / cover no-repeat;
+        background: url('/icon-96x96.png') center / cover no-repeat;
     }
 
     .gz-icon-btn {

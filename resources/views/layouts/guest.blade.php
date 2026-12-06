@@ -14,7 +14,7 @@
             <div class="absolute -bottom-32 -left-20 size-[28rem] rounded-full bg-fuchsia-400/20"></div>
 
             <div class="relative flex items-center gap-3">
-                <img src="/icon-192x192.png" alt="" width="44" height="44" class="size-11 rounded-2xl shadow-lg shadow-black/20">
+                <img src="/icon-96x96.png" alt="" width="44" height="44" class="size-11 rounded-2xl shadow-lg shadow-black/20">
                 <span class="text-xl font-bold tracking-tight">{{ config('app.name') }}</span>
             </div>
 
@@ -37,7 +37,7 @@
         <main class="flex flex-col px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top))] sm:px-8">
             <div class="flex items-center justify-between lg:justify-end">
                 <a href="{{ url('/') }}" class="flex items-center gap-2.5 lg:hidden">
-                    <img src="/icon-192x192.png" alt="" width="36" height="36" class="size-9 rounded-xl">
+                    <img src="/icon-96x96.png" alt="" width="36" height="36" class="size-9 rounded-xl">
                     <span class="text-lg font-bold tracking-tight">{{ config('app.name') }}</span>
                 </a>
                 <button id="gz-install" type="button" hidden
@@ -51,7 +51,7 @@
                 {{ $slot }}
             </div>
 
-            <p class="text-center text-xs text-zinc-400 dark:text-zinc-500">© {{ date('Y') }} {{ config('app.name') }}</p>
+            <p class="text-center text-xs text-zinc-500 dark:text-zinc-400">© {{ date('Y') }} {{ config('app.name') }}</p>
         </main>
     </div>
 </body>
