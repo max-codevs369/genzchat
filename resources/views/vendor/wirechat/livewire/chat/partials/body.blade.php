@@ -275,14 +275,16 @@
                     $sameAsPrevious = $previousMessage && $message->sendable_id === $previousMessage->sendable_id && $message->sendable_type === $previousMessage->sendable_type;
                     $sameAsNext = $nextMessage && $message->sendable_id === $nextMessage->sendable_id && $message->sendable_type === $nextMessage->sendable_type;
                     $tick = $belongsToAuth ? \App\Support\Receipts::tick($message, $gzReceipts) : null;
-                    $metaData = ['message' => $message, 'belongsToAuth' => $belongsToAuth, 'tick' => $tick];
+                    $revoked = (bool) $message->revoked_at;
+                    $metaData = ['message' => $message, 'belongsToAuth' => $belongsToAuth, 'tick' => $revoked ? null : $tick];
+                    $canEveryone = !$revoked && ($message->ownedBy($this->auth) || ($authParticipant->isAdmin() && $isGroup));
                 @endphp
                 <div
                     @class(['gz-row', 'is-out' => $belongsToAuth, 'is-in' => !$belongsToAuth, 'is-joined' => $sameAsPrevious])
                     data-message-id="{{ $message->id }}"
                     id="message-{{ $message->id }}"
                     wire:key="msg-{{ $message->id }}"
-                    @if ($canReply) data-gz-swipe="{{ encrypt($message->id) }}" @endif
+                    @if ($canReply && !$revoked) data-gz-swipe="{{ encrypt($message->id) }}" @endif
                 >
                     <span class="gz-swipe-icon" aria-hidden="true">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
@@ -297,45 +299,46 @@
                     @endif
 
                     <div class="gz-row-body group">
-                        @if ($canReply)
-                            <div class="gz-actions">
+                        <div class="gz-actions">
+                            @if ($canReply && !$revoked)
                                 <button type="button" wire:click="setReply('{{ encrypt($message->id) }}')" class="gz-action-btn" aria-label="Balas">
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
                                 </button>
-                                @if ($this->panel()->hasDeleteMessageActions())
-                                    <x-wirechat::dropdown class="w-44" align="{{ $belongsToAuth ? 'right' : 'left' }}" width="48">
-                                        <x-slot name="trigger">
-                                            <button type="button" class="gz-action-btn" aria-label="Opsi pesan">
-                                                <svg viewBox="0 0 24 24" fill="currentColor" class="size-4"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
-                                            </button>
-                                        </x-slot>
-                                        <x-slot name="content">
-                                            <button wire:click="setReply('{{ encrypt($message->id) }}')" class="w-full text-start">
-                                                <x-wirechat::dropdown-link>Balas</x-wirechat::dropdown-link>
-                                            </button>
-                                            @if ($message->body)
-                                                <button type="button" x-on:click="navigator.clipboard?.writeText(@js($message->body)); $dispatch('gz-toast', 'Pesan disalin')" class="w-full text-start">
-                                                    <x-wirechat::dropdown-link>Salin teks</x-wirechat::dropdown-link>
-                                                </button>
-                                            @endif
-                                            @if (!$isGroup)
-                                                <button wire:click="deleteForMe('{{ encrypt($message->id) }}')" wire:confirm="Hapus pesan ini dari HP kamu?" class="w-full text-start">
-                                                    <x-wirechat::dropdown-link>Hapus untuk saya</x-wirechat::dropdown-link>
-                                                </button>
-                                            @endif
-                                            @if ($message->ownedBy($this->auth) || ($authParticipant->isAdmin() && $isGroup))
-                                                <button wire:click="deleteForEveryone('{{ encrypt($message->id) }}')" wire:confirm="Tarik pesan ini untuk semua orang?" class="w-full text-start">
-                                                    <x-wirechat::dropdown-link><span class="text-red-600 dark:text-red-400">Hapus untuk semua</span></x-wirechat::dropdown-link>
-                                                </button>
-                                            @endif
-                                        </x-slot>
-                                    </x-wirechat::dropdown>
-                                @endif
-                            </div>
-                        @endif
+                            @endif
+                            <x-wirechat::dropdown class="w-44" align="{{ $belongsToAuth ? 'right' : 'left' }}" width="48">
+                                <x-slot name="trigger">
+                                    <button type="button" class="gz-action-btn" aria-label="Opsi pesan">
+                                        <svg viewBox="0 0 24 24" fill="currentColor" class="size-4"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+                                    </button>
+                                </x-slot>
+                                <x-slot name="content">
+                                    @if ($canReply && !$revoked)
+                                        <button wire:click="setReply('{{ encrypt($message->id) }}')" class="w-full text-start">
+                                            <x-wirechat::dropdown-link>Balas</x-wirechat::dropdown-link>
+                                        </button>
+                                    @endif
+                                    @if ($message->body && !$revoked)
+                                        <button type="button" x-on:click="navigator.clipboard?.writeText(@js($message->body)); $dispatch('gz-toast', 'Pesan disalin')" class="w-full text-start">
+                                            <x-wirechat::dropdown-link>Salin teks</x-wirechat::dropdown-link>
+                                        </button>
+                                    @endif
+                                    @if ($this->panel()->hasDeleteMessageActions())
+                                        <button type="button" x-on:click="$dispatch('gz-delete', { id: @js(encrypt($message->id)), everyone: @js($canEveryone) })" class="w-full text-start">
+                                            <x-wirechat::dropdown-link><span class="text-red-600 dark:text-red-400">Hapus</span></x-wirechat::dropdown-link>
+                                        </button>
+                                    @endif
+                                </x-slot>
+                            </x-wirechat::dropdown>
+                        </div>
 
                         <div class="gz-stack">
-                            @if ($kind === 'sticker')
+                            @if ($revoked)
+                                <div @class(['gz-bubble gz-revoked', 'has-tail' => !$sameAsNext])>
+                                    @include('wirechat::livewire.chat.partials.gz-sender')
+                                    <div class="gz-text"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m6 18 12-12"/></svg>{{ $belongsToAuth ? 'Kamu menghapus pesan ini' : 'Pesan ini telah dihapus' }}<span class="gz-meta-spacer" aria-hidden="true"></span></div>
+                                    @include('wirechat::livewire.chat.partials.gz-meta', $metaData + ['inText' => true])
+                                </div>
+                            @elseif ($kind === 'sticker')
                                 @include('wirechat::livewire.chat.partials.gz-reply-quote')
                                 <div class="gz-sticker">
                                     <img src="{{ asset('stickers/'.($meta['key'] ?? 'halo').'.svg') }}" alt="Stiker {{ config('stickers.'.($meta['key'] ?? '')) }}" width="148" height="148" loading="lazy" draggable="false">
@@ -369,7 +372,7 @@
                                 </div>
                             @endif
 
-                            @if ($message->body && !$isEmoji)
+                            @if ($message->body && !$isEmoji && !$revoked)
                                 @include('wirechat::livewire.chat.partials.message', ['sameAsNext' => $sameAsNext, 'showQuote' => !$attachment])
                             @endif
                         </div>
@@ -380,3 +383,21 @@
     @endif
 
 </main>
+
+<div x-data="{ open: false, id: null, everyone: false }" x-cloak
+    @gz-delete.window="id = $event.detail.id; everyone = $event.detail.everyone; open = true"
+    @keydown.escape.window="open = false">
+    <div x-show="open" x-transition.opacity.duration.150ms class="fixed inset-0 z-[60] bg-black/40" @click="open = false"></div>
+    <div x-show="open" x-trap.noscroll="open" role="alertdialog" aria-modal="true" aria-labelledby="gz-del-title"
+        x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95" x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
+        x-transition:leave="transition ease-in duration-100" x-transition:leave-end="opacity-0"
+        class="gz-sheet">
+        <h2 id="gz-del-title" class="text-[17px] font-semibold text-[var(--gz-text)]">Hapus pesan?</h2>
+        <p class="mt-1 text-sm text-[var(--gz-muted)]" x-text="everyone ? 'Kalau dihapus untuk semua, temanmu akan melihat tulisan “Pesan ini telah dihapus”.' : 'Pesan ini cuma hilang dari HP kamu. Orang lain masih bisa melihatnya.'"></p>
+        <div class="mt-4 flex flex-col gap-1">
+            <button type="button" x-show="everyone" @click="open = false; $wire.deleteForEveryone(id)" class="gz-sheet-btn text-red-600 dark:text-red-400">Hapus untuk semua</button>
+            <button type="button" @click="open = false; $wire.deleteForMe(id)" class="gz-sheet-btn text-red-600 dark:text-red-400">Hapus untuk saya</button>
+            <button type="button" @click="open = false" class="gz-sheet-btn text-[var(--gz-text)]">Batal</button>
+        </div>
+    </div>
+</div>

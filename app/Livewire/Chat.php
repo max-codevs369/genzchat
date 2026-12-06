@@ -45,6 +45,55 @@ class Chat extends BaseChat
         $this->dispatch('refresh')->to('wirechat.chats');
     }
 
+    public function deleteForEveryone(string $id): void
+    {
+        abort_unless(auth()->check(), 401);
+
+        $messageId = decrypt($id);
+        $message = collect($this->loadedMessages)->flatten(1)->first(fn ($m) => $m && $m->id == $messageId)
+            ?? Wirechat::messageModelClass()::findOrFail($messageId);
+        $message->loadMissing('attachment');
+        $isAdmin = $this->conversation->isGroup() && $this->conversation->participant($this->auth)?->isAdmin();
+
+        abort_unless($message->conversation_id == $this->conversation->id, 403);
+        abort_unless($message->ownedBy($this->auth) || $isAdmin, 403);
+
+        if ($message->revoked_at) {
+            return;
+        }
+
+        $message->attachment?->delete();
+        $message->forceFill(['body' => null, 'type' => MessageType::TEXT, 'revoked_at' => now()])->save();
+        $message->unsetRelation('attachment');
+
+        $this->dispatch('refresh')->to('wirechat.chats');
+
+        $panel = $this->panel()->getId();
+
+        dispatch(function () use ($message, $panel) {
+            try {
+                broadcast(new \Wirechat\Wirechat\Events\MessageDeleted($message, $panel))->toOthers();
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        })->afterResponse();
+    }
+
+    public function removeDeletedMessage($event)
+    {
+        if (($event['message']['conversation_id'] ?? null) != $this->conversation->id) {
+            return null;
+        }
+
+        if (Wirechat::messageModelClass()::whereKey($event['message']['id'])->whereNotNull('revoked_at')->exists()) {
+            $this->dispatch('refresh')->to('wirechat.chats');
+
+            return null;
+        }
+
+        return parent::removeDeletedMessage($event);
+    }
+
     public function markSeen(): void
     {
         if (! $this->conversation || ! $this->authParticipant) {

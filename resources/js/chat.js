@@ -1,4 +1,5 @@
 import { toast } from './toast';
+import { initSound, playSound } from './sound';
 
 const RANK = { sent: 0, delivered: 1, read: 2 };
 const LABEL = { sent: 'Terkirim', delivered: 'Diterima', read: 'Dibaca' };
@@ -38,6 +39,37 @@ function applyReceipts() {
     });
 }
 
+const newestSeen = new Map();
+
+function newestRow(thread) {
+    let best = null;
+    let bestId = 0;
+    thread.querySelectorAll('.gz-row[id^="message-"]').forEach((row) => {
+        const id = Number(row.id.slice(8));
+        if (id > bestId) {
+            bestId = id;
+            best = row;
+        }
+    });
+    return [best, bestId];
+}
+
+function checkNewRows() {
+    document.querySelectorAll('main.gz-thread[data-gz-conv]').forEach((thread) => {
+        const conv = thread.dataset.gzConv;
+        const [row, id] = newestRow(thread);
+        if (!row) return;
+        const known = newestSeen.get(conv);
+        newestSeen.set(conv, Math.max(id, known ?? 0));
+        if (known === undefined || id <= known) return;
+        playSound(row.classList.contains('is-out') ? 'sent' : 'incoming');
+    });
+}
+
+function openConversation() {
+    return document.querySelector('main.gz-thread[data-gz-conv]')?.dataset.gzConv ?? null;
+}
+
 let applyQueued = false;
 function queueApply() {
     if (applyQueued) return;
@@ -45,6 +77,7 @@ function queueApply() {
     requestAnimationFrame(() => {
         applyQueued = false;
         applyReceipts();
+        checkNewRows();
     });
 }
 
@@ -82,6 +115,7 @@ function initReceipts() {
     window.addEventListener('focus', markSeen);
 
     new MutationObserver(queueApply).observe(document.body, { childList: true, subtree: true });
+    queueApply();
 
     const listen = () => {
         if (!window.Echo) return;
@@ -90,7 +124,10 @@ function initReceipts() {
                 receipts.set(String(event.conversation), { d: event.d, r: event.r });
                 queueApply();
             })
-            .listen('.Wirechat\\Wirechat\\Events\\NotifyParticipant', pingDelivered);
+            .listen('.Wirechat\\Wirechat\\Events\\NotifyParticipant', (event) => {
+                pingDelivered();
+                if (String(event?.message?.conversation_id) !== openConversation()) playSound('elsewhere');
+            });
     };
     listen();
 }
@@ -379,6 +416,7 @@ export function registerChat(Alpine) {
 }
 
 export function initChat() {
+    initSound();
     initSwipe();
     initReceipts();
 }

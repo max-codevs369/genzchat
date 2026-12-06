@@ -119,6 +119,9 @@
 
 .gz-thread {
     --swipe: 0px;
+}
+
+.relative:has(> main.gz-thread) {
     background-image: var(--gz-doodles), var(--gz-wall);
     background-size: 420px 420px, cover;
 }
@@ -453,25 +456,68 @@
 }
 
 .gz-composer {
-    background: var(--gz-panel);
-    border-top: 1px solid rgba(0, 0, 0, 0.06);
+    background: transparent;
     padding-bottom: env(safe-area-inset-bottom);
 }
 
-.dark .gz-composer {
-    border-top-color: #101921;
-}
-
 .gz-composer > section:last-child {
-    @apply py-2 sm:px-3;
+    @apply px-1.5 pb-1.5 pt-1 sm:px-3 sm:pb-3;
 }
 
-.gz-composer textarea {
-    @apply py-2.5 text-[15px];
+.gz-form {
+    @apply relative flex w-full items-end gap-1.5 sm:gap-2;
+}
+
+.gz-pill {
+    @apply flex min-h-12 min-w-0 flex-1 items-end rounded-[1.6rem] px-1 shadow-[0_1px_2px_rgba(16,35,47,0.15)];
+    background: var(--gz-panel);
+}
+
+.gz-pill > div,
+.gz-pill > button,
+.gz-pill-attach {
+    @apply flex shrink-0 items-center self-end py-1;
+}
+
+.gz-pill .gz-icon-btn {
+    @apply size-10;
+}
+
+.gz-pill-input {
+    @apply order-2 flex min-w-0 flex-1 self-center;
+}
+
+.gz-pill-sticker {
+    @apply order-3;
+}
+
+.gz-pill-attach {
+    @apply order-4;
+}
+
+.gz-textarea {
+    @apply block max-h-32 min-h-0 w-full resize-none border-0 bg-transparent px-1.5 py-3 text-[16px] leading-6 outline-none ring-0 focus:border-0 focus:outline-none focus:ring-0 disabled:cursor-progress sm:max-h-60 sm:text-[15px];
+    color: var(--gz-text);
+}
+
+.gz-textarea::placeholder {
+    color: var(--gz-muted);
+}
+
+.gz-composer-action {
+    @apply grid size-12 shrink-0 place-items-center;
+}
+
+.gz-composer-action > div {
+    @apply grid size-12 place-items-center;
 }
 
 .gz-send {
-    @apply grid size-11 shrink-0 place-items-center rounded-full bg-[#3390ec] text-white shadow-sm transition active:scale-95 disabled:cursor-progress disabled:opacity-60;
+    @apply grid size-12 shrink-0 place-items-center rounded-full bg-[#3390ec] text-white shadow-[0_1px_2px_rgba(16,35,47,0.25)] transition-transform duration-150 active:scale-95 disabled:cursor-progress disabled:opacity-70;
+}
+
+.gz-send > svg {
+    @apply pointer-events-none;
 }
 
 .gz-mic {
@@ -482,24 +528,59 @@
 }
 
 .gz-mic.is-recording {
-    transform: scale(1.3);
-    box-shadow: 0 0 0 7px rgba(51, 144, 236, 0.22);
+    @apply relative z-30;
+    transform: scale(1.18);
+    box-shadow: 0 0 0 6px rgba(51, 144, 236, 0.22);
 }
 
 .gz-recorder {
-    @apply absolute inset-y-0 left-0 z-20 flex items-center gap-2.5 px-1;
-    right: 3.4rem;
-    background: var(--gz-panel);
+    @apply absolute bottom-0 left-0 z-20 flex h-12 items-center gap-1.5;
+    right: 3.375rem;
     color: var(--gz-text);
 }
 
 .gz-recorder.is-locked {
+    @apply z-40 gap-1 rounded-[1.6rem] ps-1 shadow-[0_1px_2px_rgba(16,35,47,0.15)];
     right: 0;
+    background: var(--gz-panel);
+}
+
+.gz-recorder.is-locked .gz-rec-body {
+    @apply rounded-none px-2 shadow-none;
+}
+
+@media (max-width: 359px) {
+    .gz-pill-emoji {
+        display: none !important;
+    }
+}
+
+@media (max-width: 299px) {
+    .gz-pill-attach {
+        display: none !important;
+    }
+
+    .gz-rec-hint {
+        @apply pe-1 text-xs;
+    }
+}
+
+.gz-rec-body {
+    @apply flex h-12 min-w-0 flex-1 items-center gap-2.5 overflow-hidden rounded-[1.6rem] px-4 shadow-[0_1px_2px_rgba(16,35,47,0.15)];
+    background: var(--gz-panel);
+}
+
+.gz-rec-trash {
+    @apply !size-12 !text-[#e53935];
 }
 
 .gz-rec-dot {
     @apply size-2.5 shrink-0 rounded-full bg-[#e53935];
     animation: gz-blink 1s ease-in-out infinite;
+}
+
+.gz-rec-clock {
+    @apply w-10 shrink-0 text-[15px] tabular-nums;
 }
 
 .gz-rec-wave {
@@ -512,24 +593,50 @@
 }
 
 .gz-rec-hint {
-    @apply hidden shrink-0 whitespace-nowrap text-sm sm:block;
+    @apply ms-auto flex shrink-0 items-center gap-1 whitespace-nowrap pe-4 text-sm;
     color: var(--gz-muted);
 }
 
 .gz-sticker-panel {
-    @apply max-h-72 w-full overflow-y-auto border-b border-black/5 px-2 py-2.5 dark:border-white/5;
+    @apply mx-1.5 mt-1.5 max-h-[min(20rem,45dvh)] overflow-y-auto overscroll-contain rounded-3xl px-2 pb-2 pt-1.5 shadow-[0_1px_3px_rgba(16,35,47,0.18)] sm:mx-3;
+    width: auto;
+    align-self: stretch;
+    background: var(--gz-panel);
+}
+
+.gz-sticker-grid {
+    @apply mx-auto grid max-w-3xl grid-cols-4 gap-1 sm:grid-cols-8;
 }
 
 .gz-sticker-pick {
-    @apply grid place-items-center rounded-xl p-1 transition hover:bg-black/5 active:scale-95 dark:hover:bg-white/10;
+    @apply grid aspect-square place-items-center rounded-2xl p-1.5 transition hover:bg-black/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3390ec] active:scale-95 dark:hover:bg-white/10;
 }
 
 .gz-sticker-pick img {
-    @apply size-[4.5rem] select-none;
+    @apply size-full max-h-24 max-w-24 select-none object-contain;
 }
 
 .gz-reply-bar {
-    @apply flex items-center gap-2.5 px-2 pt-2 sm:px-4;
+    @apply mx-1.5 mt-1.5 flex items-center gap-2.5 self-stretch rounded-t-3xl px-3 pt-2 sm:mx-3;
+    background: var(--gz-panel);
+}
+
+.gz-revoked .gz-text {
+    @apply italic;
+    color: var(--gz-muted);
+}
+
+.gz-revoked .gz-text > svg {
+    @apply me-1.5 inline size-4 -translate-y-px align-middle;
+}
+
+.gz-sheet {
+    @apply fixed inset-x-0 bottom-0 z-[61] rounded-t-3xl px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-5 shadow-2xl sm:inset-x-auto sm:bottom-auto sm:left-1/2 sm:top-1/2 sm:w-[22rem] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl;
+    background: var(--gz-panel);
+}
+
+.gz-sheet-btn {
+    @apply w-full rounded-xl px-3 py-3 text-start text-[15px] font-medium transition hover:bg-black/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3390ec] dark:hover:bg-white/5;
 }
 
 @keyframes gz-toast-in {

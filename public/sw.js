@@ -1,4 +1,4 @@
-const CACHE = 'genz-v4';
+const CACHE = 'genz-v5';
 const OFFLINE = '/offline.html';
 const PRECACHE = [OFFLINE, '/icon-192x192.png', '/badge-96.png', '/favicon.ico'];
 
@@ -75,6 +75,7 @@ self.addEventListener('push', (event) => {
             badge: data.badge || '/badge-96.png',
             tag: data.tag || 'genz',
             renotify: true,
+            silent: false,
             vibrate: data.vibrate || [180, 80, 180],
             timestamp: Date.now(),
             data: { url },

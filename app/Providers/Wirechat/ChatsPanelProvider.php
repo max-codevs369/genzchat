@@ -13,7 +13,7 @@ class ChatsPanelProvider extends PanelProvider
         return $panel
             ->id('chats')
             ->path('chats')
-            ->middleware(['web', 'auth'])
+            ->middleware(['web', 'auth', 'verified'])
             ->default()
             ->layout('layouts.chat')
             ->favicon(asset('favicon.ico'))

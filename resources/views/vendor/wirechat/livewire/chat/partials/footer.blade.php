@@ -25,7 +25,7 @@
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="size-4"><path d="M6 6l12 12M18 6 6 18"/></svg>
                     </button>
                 </div>
-                <div class="grid grid-cols-4 gap-1 sm:grid-cols-6">
+                <div class="gz-sticker-grid">
                     @foreach (config('stickers') as $stickerKey => $stickerLabel)
                         <button type="button" wire:click="sendSticker('{{ $stickerKey }}')" @click="openStickers = false" class="gz-sticker-pick" title="{{ $stickerLabel }}" aria-label="Kirim stiker {{ $stickerLabel }}">
                             <img src="{{ asset('stickers/'.$stickerKey.'.svg') }}" alt="" width="72" height="72" loading="lazy" draggable="false">
@@ -320,23 +320,23 @@
                 @endif
                     "
                     @submit.prevent="((body && body?.trim().length > 0) || ($wire.media && $wire.media.length > 0)|| ($wire.files && $wire.files.length > 0)) ? $wire.sendMessage() : null"
-                    method="POST" autocapitalize="off" @class(['relative flex items-end col-span-12 w-full gap-1 sm:gap-2'])>
+                    method="POST" autocapitalize="off" class="gz-form">
                     @csrf
 
                     <input type="hidden" autocomplete="false" style="display: none">
 
 
+                    <div class="gz-pill">
                     @if($hasEmojiPicker)
-                    {{-- Emoji Triggger icon --}}
-                    <div class="w-10 hidden sm:flex max-w-fit  items-center">
+                    <div class="gz-pill-emoji">
                         <button wire:loading.attr="disabled" type="button" dusk="emoji-trigger-button"
                                 x-on:keydown.escape.stop=" openEmojiPicker=false"
                             @click="openEmojiPicker = ! openEmojiPicker" id="emojipickerbutton"
-                            class="cursor-pointer hover:scale-105 transition-transform disabled:cursor-progress rounded-full p-px dark:border-gray-700">
+                            class="gz-icon-btn" aria-label="Emoji">
                             <svg x-bind:style="openEmojiPicker && { color: 'var(--wc-brand-primary)' }"
                                 viewBox="0 0 24 24" height="24" width="24"
                                 preserveAspectRatio="xMidYMid meet"
-                                class="w-7 h-7 text-gray-600 dark:text-gray-300 srtoke-[1.3] dark:stroke-[1.2]"
+                                class="size-6"
                                 version="1.1" x="0px" y="0px" enable-background="new 0 0 24 24">
                                 <title>smiley</title>
                                 <path fill="currentColor"
@@ -348,17 +348,18 @@
                     @endif
 
                     <button type="button" data-sticker-toggle @click="openStickers = !openStickers; openEmojiPicker = false" :aria-expanded="openStickers"
-                        class="gz-icon-btn shrink-0" :class="openStickers && '!text-[var(--wc-brand-primary)]'" aria-label="Stiker">
+                        class="gz-icon-btn gz-pill-sticker" :class="openStickers && '!text-[var(--wc-brand-primary)]'" aria-label="Stiker">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="size-6" aria-hidden="true"><path d="M20.5 12.5V7a3.5 3.5 0 0 0-3.5-3.5H7A3.5 3.5 0 0 0 3.5 7v10A3.5 3.5 0 0 0 7 20.5h5.5"/><path d="M20.5 12.5a8 8 0 0 1-8 8v-4.5a3.5 3.5 0 0 1 3.5-3.5Z"/><path d="M8.5 10h.01M14.5 10h.01"/><path d="M8.6 14.2c.8.7 1.8 1 2.9 1"/></svg>
                     </button>
 
                     {{-- Show  upload pop if media or file are empty --}}
                     {{-- Also only show  upload popup if allowed in configuration  --}}
                     @if (count($this->media) == 0 && count($this->files) == 0 && $this->panel()->hasAttachments())
+                        <div class="gz-pill-attach">
                         <x-wirechat::popover position="top" popoverOffset="70">
 
                             <x-slot name="trigger" wire:loading.attr="disabled">
-                                <span dusk="upload-trigger-button">
+                                <span dusk="upload-trigger-button" class="gz-icon-btn" role="button" aria-label="Lampirkan foto atau file">
 
                                     {{-- <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
                                         stroke="currentColor" class="w-7 h-7 dark:text-white/90">
@@ -375,9 +376,9 @@
                                     {{-- <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.3" stroke="currentColor" class="size-6 w-7 h-7 text-gray-600 dark:text-white/90">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="m18.375 12.739-7.693 7.693a4.5 4.5 0 0 1-6.364-6.364l10.94-10.94A3 3 0 1 1 19.5 7.372L8.552 18.32m.009-.01-.01.01m5.699-9.941-7.81 7.81a1.5 1.5 0 0 0 2.112 2.13" />
                                           </svg> --}}
-                                    <svg class="size-6 w-7 h-7 text-gray-600 dark:text-white/60"
-                                        xmlns="http://www.w3.org/2000/svg" width="36" height="36"
-                                        viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2"
+                                    <svg class="size-6 -rotate-45"
+                                        xmlns="http://www.w3.org/2000/svg" width="24" height="24"
+                                        viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"
                                         stroke-linecap="round" stroke-linejoin="round" class="ai ai-Attach">
                                         <path
                                             d="M6 7.91V16a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6V6a4 4 0 0 0-4-4v0a4 4 0 0 0-4 4v9.182a2 2 0 0 0 2 2v0a2 2 0 0 0 2-2V8" />
@@ -460,13 +461,14 @@
 
                             </div>
                         </x-wirechat::popover>
+                        </div>
                     @endif
 
                     {{-- --------------- --}}
                     {{-- TextArea Input --}}
                     {{-- --------------- --}}
 
-                    <div @class(['flex gap-2 sm:px-2 w-full'])>
+                    <div class="gz-pill-input">
                         <textarea @focus-input-field.window="$el.focus()" autocomplete="off" x-model='body' x-ref="body"
                             wire:loading.delay.longest.attr="disabled" wire:target="sendMessage" id="chat-input-field" autofocus
                             type="text" name="message" placeholder="{{ __('wirechat::chat.inputs.message.placeholder') }}" maxlength="1700" rows="1"
@@ -474,7 +476,7 @@
                             @keydown.shift.enter.prevent="insertNewLine($el)" {{-- @keydown.enter.prevent prevents the
                                default behavior of Enter key press only if Shift is not held down. --}} @keydown.enter.prevent=""
                             @keyup.enter.prevent="$event.shiftKey ? null : (((body && body?.trim().length > 0) || ($wire.media && $wire.media.length > 0)) ? $wire.sendMessage() : null)"
-                            class="wc-textarea bg-inherit dark:bg-inherit w-full disabled:cursor-progress resize-none h-auto max-h-20  sm:max-h-72 flex grow border-0 outline-0 focus:border-0 focus:ring-0  hover:ring-0 rounded-lg   dark:text-white bg-none dark:bg-inherit  focus:outline-hidden   "
+                            class="wc-textarea gz-textarea"
                             x-init="
                               @if($hasEmojiPicker)
                             document.querySelector('emoji-picker')
@@ -506,15 +508,14 @@
                                 "
 
                         ></textarea>
-
-
+                    </div>
                     </div>
 
                     {{-- --------------- --}}
                     {{-- input Actions --}}
                     {{-- --------------- --}}
 
-                    <div x-cloak @class(['w-[5%] justify-end min-w-max  items-center gap-2 '])>
+                    <div x-cloak class="gz-composer-action">
 
                         {{--  Submit button --}}
                         <div>
@@ -526,26 +527,31 @@
                             </button>
 
                             <div x-data="gzRecorder" x-show="!((body?.trim()?.length>0) || $wire.media.length > 0 || $wire.files.length > 0)" class="contents">
-                                <button type="button" x-ref="mic" class="gz-send gz-mic" :class="active && 'is-recording'"
+                                <button type="button" x-ref="mic" class="gz-send gz-mic" :class="active && !locked && 'is-recording'"
                                     @pointerdown.prevent="press($event)" @pointermove="drag($event)" @pointerup="release($event)" @pointercancel="cancel()"
                                     @keydown.enter.prevent="toggleKey()" @keydown.space.prevent="toggleKey()" @contextmenu.prevent
                                     :aria-label="active ? 'Lepas untuk kirim pesan suara' : 'Rekam pesan suara'">
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-5" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>
                                 </button>
 
-                                    <div x-show="active || sending" x-cloak class="gz-recorder" :class="locked && 'is-locked'">
-                                        <button type="button" x-show="locked && !sending" @click="cancel()" class="gz-icon-btn !text-red-500" aria-label="Hapus rekaman">
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="size-5"><path d="M4 7h16M10 11v6M14 11v6M5.5 7l1 12a2 2 0 0 0 2 1.8h7a2 2 0 0 0 2-1.8l1-12M9 7V4.5h6V7"/></svg>
+                                    <div x-show="active || sending" x-cloak class="gz-recorder" :class="(locked || sending) && 'is-locked'" role="status" aria-live="polite">
+                                        <button type="button" x-show="locked && !sending" @click="cancel()" class="gz-icon-btn gz-rec-trash" aria-label="Hapus rekaman">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="size-[22px]"><path d="M4 7h16M10 11v6M14 11v6M5.5 7l1 12a2 2 0 0 0 2 1.8h7a2 2 0 0 0 2-1.8l1-12M9 7V4.5h6V7"/></svg>
                                         </button>
-                                        <span class="gz-rec-dot" aria-hidden="true"></span>
-                                        <span class="w-11 shrink-0 tabular-nums text-sm font-medium" x-text="clock"></span>
-                                        <div class="gz-rec-wave" aria-hidden="true">
-                                            <template x-for="(level, index) in levels" :key="index"><i :style="`height:${Math.max(12, level)}%`"></i></template>
+                                        <div class="gz-rec-body">
+                                            <span class="gz-rec-dot" aria-hidden="true"></span>
+                                            <span class="gz-rec-clock" x-text="clock"></span>
+                                            <div x-show="locked || sending" class="gz-rec-wave" aria-hidden="true">
+                                                <template x-for="(level, index) in levels" :key="index"><i :style="`height:${Math.max(12, level)}%`"></i></template>
+                                            </div>
+                                            <span x-show="!locked && !sending" class="gz-rec-hint" :style="`transform:translateX(${-Math.min(slide, 90)}px);opacity:${1 - Math.min(1, slide / 100)}`">
+                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="size-4" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
+                                                Geser untuk batal
+                                            </span>
                                         </div>
-                                        <span x-show="!locked && !sending" class="gz-rec-hint" :style="`opacity:${1 - Math.min(1, slide / 90)}`">‹ geser untuk batal</span>
-                                        <span x-show="sending" class="text-sm text-[var(--gz-muted)]">Mengirim…</span>
-                                        <button type="button" x-show="locked && !sending" @click="finish()" class="gz-send shrink-0" aria-label="Kirim pesan suara">
-                                            <svg viewBox="0 0 24 24" fill="currentColor" class="size-5 translate-x-px"><path d="M3.4 20.4 21 12.8a.9.9 0 0 0 0-1.6L3.4 3.6a.8.8 0 0 0-1.1.9L4 10.6l9 1.4-9 1.4-1.7 6.1a.8.8 0 0 0 1.1.9Z"/></svg>
+                                        <button type="button" x-show="locked || sending" @click="finish()" :disabled="sending" class="gz-send" aria-label="Kirim pesan suara">
+                                            <svg x-show="!sending" viewBox="0 0 24 24" fill="currentColor" class="size-5 translate-x-px"><path d="M3.4 20.4 21 12.8a.9.9 0 0 0 0-1.6L3.4 3.6a.8.8 0 0 0-1.1.9L4 10.6l9 1.4-9 1.4-1.7 6.1a.8.8 0 0 0 1.1.9Z"/></svg>
+                                            <svg x-show="sending" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" class="size-5 animate-spin"><path d="M12 3a9 9 0 1 0 9 9"/></svg>
                                         </button>
                                     </div>
                             </div>

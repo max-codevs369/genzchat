@@ -126,6 +126,10 @@ class Receipts
 
     public static function preview(Message $message): string
     {
+        if ($message->revoked_at) {
+            return '🚫 Pesan ini telah dihapus';
+        }
+
         if ($message->body) {
             return (string) $message->body;
         }

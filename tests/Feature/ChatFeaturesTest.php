@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\URL;
 use Livewire\Livewire;
 use Tests\TestCase;
 use Wirechat\Wirechat\Models\Attachment;
+use Wirechat\Wirechat\Models\Message;
 
 class ChatFeaturesTest extends TestCase
 {
@@ -21,7 +22,7 @@ class ChatFeaturesTest extends TestCase
     {
         $andi = User::factory()->create(['name' => 'Andi']);
         $sari = User::factory()->create(['name' => 'Sari']);
-        $message = $andi->sendMessageTo($sari, 'Halo');
+        $message = $andi->sendMessageTo($sari, 'Ketemu jam tujuh ya');
 
         return [$andi, $sari, $message];
     }
@@ -117,5 +118,53 @@ class ChatFeaturesTest extends TestCase
             ->assertDispatched('wirechat-toast');
 
         $this->assertSame(0, Attachment::count());
+    }
+
+    public function test_unverified_users_are_sent_to_verify_their_email(): void
+    {
+        $user = User::factory()->unverified()->create();
+
+        $this->actingAs($user)->get('/chats')->assertRedirect('/verify-email');
+    }
+
+    public function test_delete_for_everyone_leaves_a_placeholder_for_both_sides(): void
+    {
+        [$andi, $sari, $message] = $this->pair();
+
+        Livewire::actingAs($andi)->test(Chat::class, ['conversation' => $message->conversation_id])
+            ->call('deleteForEveryone', encrypt($message->id))
+            ->assertSee('Kamu menghapus pesan ini')
+            ->assertDontSee('Ketemu jam tujuh ya');
+
+        $fresh = Message::find($message->id);
+        $this->assertNotNull($fresh->revoked_at);
+        $this->assertNull($fresh->body);
+        $this->assertSame('🚫 Pesan ini telah dihapus', Receipts::preview($fresh));
+
+        Livewire::actingAs($sari)->test(Chat::class, ['conversation' => $message->conversation_id])
+            ->assertSee('Pesan ini telah dihapus');
+    }
+
+    public function test_only_the_sender_can_delete_for_everyone(): void
+    {
+        [$andi, $sari, $message] = $this->pair();
+
+        Livewire::actingAs($sari)->test(Chat::class, ['conversation' => $message->conversation_id])
+            ->call('deleteForEveryone', encrypt($message->id))
+            ->assertForbidden();
+
+        $this->assertNull(Message::find($message->id)->revoked_at);
+    }
+
+    public function test_delete_for_me_hides_the_message_only_for_me(): void
+    {
+        [$andi, $sari, $message] = $this->pair();
+
+        Livewire::actingAs($andi)->test(Chat::class, ['conversation' => $message->conversation_id])
+            ->call('deleteForMe', encrypt($message->id))
+            ->assertDontSee('Ketemu jam tujuh ya');
+
+        Livewire::actingAs($sari)->test(Chat::class, ['conversation' => $message->conversation_id])
+            ->assertSee('Ketemu jam tujuh ya');
     }
 }
