@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Events\UserSignal;
 use App\Models\Call;
 use App\Models\User;
-use App\Notifications\NewMessagePush;
+use App\Notifications\CallPush;
 use App\Support\Contacts;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -66,14 +66,7 @@ class CallController extends Controller
 
         broadcast(new UserSignal($callee, 'call', $this->summary($call, $me)));
 
-        $label = $call->video ? 'Panggilan video masuk' : 'Panggilan suara masuk';
-        dispatch(fn () => $callee->notify(new NewMessagePush(
-            $me->name,
-            $label,
-            Wirechat::getPanel('chats')->chatRoute($conversation->id).'?call='.$call->id,
-            'call-'.$call->id,
-            $me->getAvatarUrl(),
-        )));
+        $this->push($callee, $call, 'ring');
 
         return response()->json(['id' => $call->id]);
     }
@@ -132,6 +125,34 @@ class CallController extends Controller
         return response()->json(['ok' => true, 'reason' => $reason]);
     }
 
+    public function decline(Call $call, User $user): JsonResponse
+    {
+        abort_unless($user->id === $call->callee_id, 403);
+
+        if ($call->status === 'ringing') {
+            $call->update(['status' => 'declined', 'ended_at' => now()]);
+            broadcast(new UserSignal($call->caller, 'call-end', ['id' => $call->id, 'reason' => 'declined']));
+            $this->log($call);
+        }
+
+        return response()->json(['ok' => true]);
+    }
+
+    private function push(User $user, Call $call, string $kind): void
+    {
+        dispatch(function () use ($user, $call, $kind) {
+            if (! $user->pushSubscriptions()->exists()) {
+                return;
+            }
+
+            try {
+                $user->notify(new CallPush($call, $kind));
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        });
+    }
+
     private function summary(Call $call, User $peer): array
     {
         return [
@@ -175,9 +196,13 @@ class CallController extends Controller
             'body' => $body,
             'type' => \Wirechat\Wirechat\Enums\MessageType::TEXT,
         ]);
-        $message->forceFill(['kind' => in_array($call->status, ['missed', 'cancelled'], true) ? 'call' : 'call-quiet', 'data' => json_encode(['call' => $call->id, 'video' => $call->video, 'status' => $call->status])]);
+        $message->forceFill(['kind' => 'call-quiet', 'data' => json_encode(['call' => $call->id, 'video' => $call->video, 'status' => $call->status])]);
         $message->save();
         $conversation->touch();
+
+        if (in_array($call->status, ['missed', 'cancelled'], true)) {
+            $this->push($call->callee, $call, 'missed');
+        }
 
         try {
             broadcast(new MessageCreated($message, Wirechat::getPanel('chats')->getId()));

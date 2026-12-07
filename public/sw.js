@@ -1,4 +1,4 @@
-const CACHE = 'genz-v6';
+const CACHE = 'genz-v7';
 const OFFLINE = '/offline.html';
 const PRECACHE = [OFFLINE, '/icon-192x192.png', '/badge-96.png', '/favicon.ico'];
 
@@ -52,6 +52,11 @@ function lookingAt(clients, url) {
     return clients.some((client) => client.visibilityState === 'visible' && client.focused !== false && new URL(client.url).pathname === target);
 }
 
+async function closeTagged(tag) {
+    const open = await self.registration.getNotifications({ tag });
+    open.forEach((n) => n.close());
+}
+
 self.addEventListener('push', (event) => {
     let data = {};
     try {
@@ -59,17 +64,41 @@ self.addEventListener('push', (event) => {
     } catch {
         data = { body: event.data ? event.data.text() : '' };
     }
-    const url = data.data?.url || data.url || '/chats';
+    const extra = data.data || {};
+    const url = extra.url || data.url || '/chats';
 
-    const ack = data.data?.ack;
+    const ack = extra.ack;
 
     const acked = ack ? fetch(ack, { method: 'POST', credentials: 'omit', keepalive: true }).catch(() => {}) : Promise.resolve();
 
     event.waitUntil(Promise.all([acked, (async () => {
         const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+        const visible = clients.some((c) => c.visibilityState === 'visible');
         clients.forEach((client) => client.postMessage({ type: 'gz:push', url }));
-        if (lookingAt(clients, url)) return;
-        if (String(data.tag || '').startsWith('call-') && clients.some((c) => c.visibilityState === 'visible')) return;
+
+        if (extra.kind === 'call-end') {
+            await closeTagged('call-' + extra.call);
+            if (visible) return;
+        } else if (extra.kind === 'call') {
+            if (visible) return;
+            await self.registration.showNotification(data.title || 'GenZ Chat', {
+                body: data.body || 'Panggilan masuk',
+                icon: data.icon || '/icon-192x192.png',
+                badge: data.badge || '/badge-96.png',
+                tag: data.tag,
+                renotify: true,
+                requireInteraction: true,
+                silent: false,
+                vibrate: data.vibrate || [600, 300, 600, 300, 600],
+                actions: data.actions || [],
+                timestamp: Date.now(),
+                data: extra,
+            });
+            return;
+        } else if (lookingAt(clients, url)) {
+            return;
+        }
+
         await self.registration.showNotification(data.title || 'GenZ Chat', {
             body: data.body || 'Ada pesan baru',
             icon: data.icon || '/icon-192x192.png',
@@ -84,20 +113,30 @@ self.addEventListener('push', (event) => {
     })()]));
 });
 
+async function openApp(url) {
+    const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const exact = clients.find((client) => client.url === url);
+    if (exact) return exact.focus();
+    const any = clients.find((client) => client.url.startsWith(self.location.origin));
+    if (any) {
+        await any.focus();
+        return any.navigate(url).catch(() => self.clients.openWindow(url));
+    }
+    return self.clients.openWindow(url);
+}
+
 self.addEventListener('notificationclick', (event) => {
+    const extra = event.notification.data || {};
     event.notification.close();
-    const url = new URL(event.notification.data?.url || '/chats', self.location.origin).href;
-    event.waitUntil((async () => {
-        const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-        const exact = clients.find((client) => client.url === url);
-        if (exact) return exact.focus();
-        const any = clients.find((client) => client.url.startsWith(self.location.origin));
-        if (any) {
-            await any.focus();
-            return any.navigate(url).catch(() => self.clients.openWindow(url));
-        }
-        return self.clients.openWindow(url);
-    })());
+
+    if (extra.kind === 'call' && event.action === 'decline') {
+        event.waitUntil(fetch(extra.decline, { method: 'POST', credentials: 'omit', keepalive: true }).catch(() => {}));
+        return;
+    }
+
+    const target = new URL(extra.url || '/chats', self.location.origin);
+    if (extra.kind === 'call' && event.action === 'answer') target.searchParams.set('answer', '1');
+    event.waitUntil(openApp(target.href));
 });
 
 self.addEventListener('pushsubscriptionchange', (event) => {

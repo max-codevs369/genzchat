@@ -94,7 +94,7 @@ function call() {
                 if (button) this.start(button.dataset.conv, button.dataset.gzCall === 'video', { name: button.dataset.name, avatar: button.dataset.avatar || null, initials: button.dataset.initials });
             });
             const pending = new URLSearchParams(location.search).get('call');
-            if (pending) this.resume(pending);
+            if (pending) this.resume(pending, new URLSearchParams(location.search).get('answer') === '1');
             window.addEventListener('pagehide', () => {
                 if (this.id && this.state !== 'idle') navigator.sendBeacon?.(`/call/${this.id}/end?_token=${encodeURIComponent(csrf())}`, new Blob([JSON.stringify({ reason: 'ended' })], { type: 'application/json' }));
             });
@@ -184,14 +184,19 @@ function call() {
             this.reset();
             Object.assign(this, { id: e.id, video: e.video, peer: e.peer, state: 'incoming' });
             startRing('incoming');
-            if (navigator.vibrate) navigator.vibrate([400, 200, 400]);
+            if (navigator.vibrate && navigator.userActivation?.hasBeenActive) navigator.vibrate([400, 200, 400]);
             this.ringTimeout = setTimeout(() => this.state === 'incoming' && this.finish(reasons.missed), 60000);
         },
-        async resume(id) {
+        async resume(id, answer = false) {
             history.replaceState(null, '', location.pathname);
             try {
                 const data = await api(`/call/${id}`);
-                if (data.status === 'ringing' && data.incoming && this.state === 'idle') this.incoming(data);
+                if (data.status === 'ringing' && data.incoming && this.state === 'idle') {
+                    await this.incoming(data);
+                    if (answer) this.accept();
+                } else if (data.incoming && data.status !== 'active') {
+                    toast(data.status === 'missed' || data.status === 'cancelled' ? 'Panggilan sudah berakhir, kamu melewatkannya' : 'Panggilan sudah berakhir');
+                }
             } catch {}
         },
         async accept() {

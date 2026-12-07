@@ -11,6 +11,8 @@ Route::post('push/renew', [PushController::class, 'renew'])->middleware('throttl
 
 Route::post('receipts/push/{user}/{message}', [ReceiptController::class, 'push'])->middleware(['signed', 'throttle:120,1'])->whereNumber('message')->name('receipts.push');
 
+Route::post('call/{call}/decline/{user}', [\App\Http\Controllers\CallController::class, 'decline'])->middleware(['signed', 'throttle:20,1'])->name('call.decline');
+
 Route::middleware('auth')->group(function () {
     Route::post('presence/ping', [\App\Http\Controllers\PresenceController::class, 'ping'])->middleware('throttle:30,1')->name('presence.ping');
     Route::post('presence/typing', [\App\Http\Controllers\PresenceController::class, 'typing'])->middleware('throttle:60,1')->name('presence.typing');

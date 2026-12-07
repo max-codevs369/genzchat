@@ -8,7 +8,10 @@ use App\Models\Status;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use App\Notifications\CallPush;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -193,5 +196,59 @@ class WhatsappFeaturesTest extends TestCase
 
         $this->assertSame('missed', Call::find($id)->status);
         $this->assertSame('📞 Panggilan suara tak terjawab', Message::where('conversation_id', $message->conversation_id)->latest('id')->value('body'));
+    }
+
+    public function test_incoming_call_push_has_answer_and_decline_buttons(): void
+    {
+        Notification::fake();
+        [$andi, $sari, $message] = $this->pair();
+        $sari->updatePushSubscription('https://fcm.googleapis.com/fcm/send/abc', 'key', 'token');
+
+        $id = $this->actingAs($andi)->postJson('/call', ['conversation' => $message->conversation_id, 'video' => true, 'offer' => 'v=0'])->json('id');
+
+        Notification::assertSentTo($sari, CallPush::class, function (CallPush $push) use ($sari, $id) {
+            $payload = $push->toWebPush($sari, $push)->toArray();
+
+            return $payload['requireInteraction'] === true
+                && collect($payload['actions'])->pluck('action')->all() === ['decline', 'answer']
+                && $payload['tag'] === 'call-'.$id
+                && $payload['data']['kind'] === 'call'
+                && str_contains($payload['data']['url'], '?call='.$id)
+                && $payload['body'] === 'Panggilan video masuk…';
+        });
+        Notification::assertNotSentTo($andi, CallPush::class);
+    }
+
+    public function test_decline_from_the_notification_needs_a_valid_signature(): void
+    {
+        Notification::fake();
+        [$andi, $sari, $message] = $this->pair();
+        $id = $this->actingAs($andi)->postJson('/call', ['conversation' => $message->conversation_id, 'offer' => 'v=0'])->json('id');
+
+        $this->postJson("/call/{$id}/decline/{$sari->id}")->assertForbidden();
+        $this->postJson(URL::temporarySignedRoute('call.decline', now()->addMinutes(5), ['call' => $id, 'user' => $andi->id]))->assertForbidden();
+
+        $this->postJson(URL::temporarySignedRoute('call.decline', now()->addMinutes(5), ['call' => $id, 'user' => $sari->id]))->assertOk();
+
+        $this->assertSame('declined', Call::find($id)->status);
+        $this->assertSame('📞 Panggilan suara ditolak', Message::where('conversation_id', $message->conversation_id)->latest('id')->value('body'));
+    }
+
+    public function test_a_missed_call_replaces_the_ringing_notification(): void
+    {
+        Notification::fake();
+        [$andi, $sari, $message] = $this->pair();
+        $sari->updatePushSubscription('https://fcm.googleapis.com/fcm/send/abc', 'key', 'token');
+
+        $id = $this->actingAs($andi)->postJson('/call', ['conversation' => $message->conversation_id, 'offer' => 'v=0'])->json('id');
+        $this->actingAs($andi)->postJson("/call/{$id}/end", ['reason' => 'ended'])->assertJsonPath('reason', 'cancelled');
+
+        Notification::assertSentToTimes($sari, CallPush::class, 2);
+        Notification::assertSentTo($sari, CallPush::class, function (CallPush $push) use ($sari, $id) {
+            $payload = $push->toWebPush($sari, $push)->toArray();
+
+            return $payload['data']['kind'] === 'call-end' && $payload['data']['call'] === $id && $payload['body'] === 'Panggilan suara tak terjawab';
+        });
+        $this->assertSame('call-quiet', Message::where('conversation_id', $message->conversation_id)->latest('id')->value('kind'));
     }
 }
