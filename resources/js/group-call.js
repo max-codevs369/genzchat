@@ -90,7 +90,7 @@ function groupCall() {
             } catch (err) {
                 this.cleanup();
                 this.state = 'idle';
-                toast(err.status === 409 ? 'Panggilan grup sudah penuh (maks. 8 orang)' : 'Panggilan grup gagal dimulai');
+                toast(err.status === 409 ? 'Panggilan grup sudah penuh (maks. 8 orang)' : err.status === 429 ? 'Terlalu sering menelepon, tunggu sebentar ya' : 'Panggilan grup gagal dimulai');
             }
         },
         async joinById(id) {

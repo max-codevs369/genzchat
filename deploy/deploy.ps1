@@ -30,13 +30,18 @@ if (Test-Path $archive) { Remove-Item $archive -Force }
 Write-Host "Membungkus kode..."
 Push-Location $root
 try {
-    & "$env:SystemRoot\System32\tar.exe" -czf $archive `
-        --exclude=./node_modules --exclude=./vendor --exclude=./storage --exclude=./.git `
-        --exclude=./.env --exclude=./.env.backup --exclude=./public/hot --exclude=./public/storage `
-        --exclude=./.claude --exclude=./.agents --exclude=./.windsurf --exclude=./skills-lock.json `
-        --exclude=./deploy --exclude=./tests --exclude=./bootstrap/cache/*.php `
-        .
+    $listFile = Join-Path $env:TEMP "genzchat-files.txt"
+    $tracked = & git ls-files -co --exclude-standard
+    if ($LASTEXITCODE -ne 0) { throw "Gagal membaca daftar file dari git." }
+    $skip = '^(deploy|tests|\.claude|\.agents|\.windsurf)/|^skills-lock\.json$|^\.env'
+    $files = @($tracked | Where-Object { $_ -notmatch $skip })
+    $files += @(Get-ChildItem -Recurse -File (Join-Path $root "public\build") | ForEach-Object { $_.FullName.Substring($root.Length + 1).Replace('\', '/') })
+    if (-not ($files -contains 'resources/views/vendor/wirechat/livewire/chat/partials/body.blade.php')) { throw "Tampilan WireChat hasil kustomisasi tidak ikut terbungkus." }
+    if (-not ($files -contains 'public/build/manifest.json')) { throw "Hasil build Vite tidak ditemukan." }
+    [System.IO.File]::WriteAllLines($listFile, $files)
+    & "$env:SystemRoot\System32\tar.exe" -czf $archive -T $listFile
     if ($LASTEXITCODE -ne 0) { throw "Gagal membuat arsip." }
+    Remove-Item $listFile -Force
 } finally {
     Pop-Location
 }

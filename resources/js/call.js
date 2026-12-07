@@ -178,7 +178,7 @@ function call() {
                 startRing('outgoing');
                 this.ringTimeout = setTimeout(() => this.state === 'outgoing' && this.hangup('missed'), 45000);
             } catch (err) {
-                this.finish(err.status === 409 ? reasons.busy : 'Panggilan gagal dimulai');
+                this.finish(err.status === 409 ? reasons.busy : err.status === 429 ? 'Terlalu sering menelepon, tunggu sebentar ya' : 'Panggilan gagal dimulai');
             }
         },
         async incoming(e) {
