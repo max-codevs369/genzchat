@@ -1,11 +1,17 @@
 import './echo';
 import { registerAlpine, registerWorker, syncPush, watchLogout } from './push';
 import { toast } from './toast';
-import { initChat, registerChat } from './chat';
+import { initChat, registerChat, sendNow } from './chat';
+import { initStatus, registerStatus } from './status';
+import { registerCall } from './call';
+
+window.gzSend = sendNow;
 
 document.addEventListener('alpine:init', () => {
     registerAlpine(window.Alpine);
     registerChat(window.Alpine);
+    registerStatus(window.Alpine);
+    registerCall(window.Alpine);
     window.Alpine.store('gzPush').refresh();
 });
 
@@ -17,3 +23,7 @@ registerWorker()
 
 watchLogout();
 initChat();
+
+const gzChannel = document.querySelector('meta[name="gz-user-channel"]')?.content;
+document.addEventListener('alpine:initialized', () => initStatus(gzChannel));
+document.addEventListener('livewire:navigated', () => initStatus(gzChannel));

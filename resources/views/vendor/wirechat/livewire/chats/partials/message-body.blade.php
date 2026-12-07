@@ -7,7 +7,7 @@
     }
     $gzUnread = $showUnreadStatus && !$belongsToAuth;
 @endphp
-<div class="flex items-center gap-1.5">
+<div class="flex items-center gap-1.5" data-gz-preview="{{ $conversation->id }}">
     @if ($gzTick)
         <span class="gz-list-ticks" data-gz-conv="{{ $conversation->id }}"><x-gz.ticks :ts="\App\Support\Receipts::ms($lastMessage->created_at)" :state="$gzTick" /></span>
     @elseif (!$belongsToAuth && $group !== null)

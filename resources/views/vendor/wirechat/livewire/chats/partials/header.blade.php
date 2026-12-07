@@ -47,6 +47,37 @@
         </div>
     </section>
 
+    <div wire:ignore data-gz-status-strip x-data class="gz-status-strip" role="list" aria-label="Status">
+        <div role="listitem" class="gz-status-item">
+            <button type="button" class="gz-status-btn" @click="$store.gzStatus.mine ? $store.gzStatus.open($store.gzStatus.mine) : $store.gzStatus.compose('text')"
+                :aria-label="$store.gzStatus.mine ? 'Lihat status saya' : 'Buat status'">
+                <span class="gz-ring" :class="$store.gzStatus.mine ? 'is-mine' : 'is-empty'">
+                    <span class="gz-ring-avatar">
+                        @if ($me->getAvatarUrl())
+                            <img src="{{ $me->getAvatarUrl() }}" alt="" width="52" height="52">
+                        @else
+                            <span class="gz-ring-initials">{{ $initials }}</span>
+                        @endif
+                    </span>
+                </span>
+                <span class="gz-status-name">Status saya</span>
+            </button>
+            <button type="button" class="gz-status-add" @click="$store.gzStatus.compose('text')" aria-label="Tambah status" title="Tambah status">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9"/></svg>
+            </button>
+        </div>
+        <template x-for="g in $store.gzStatus.others" :key="g.user.id">
+            <div role="listitem" class="gz-status-item">
+                <button type="button" class="gz-status-btn" @click="$store.gzStatus.open(g)" :aria-label="'Lihat status ' + g.user.name + (g.allSeen ? '' : ', belum dilihat')">
+                    <span class="gz-ring" :class="g.allSeen ? 'is-seen' : 'is-new'">
+                        <x-gz.status-ring user="g.user" />
+                    </span>
+                    <span class="gz-status-name" x-text="g.user.name.split(' ')[0]"></span>
+                </button>
+            </div>
+        </template>
+    </div>
+
     <div x-show="showProfile" x-cloak x-transition.opacity.duration.150ms class="fixed inset-0 z-40 bg-black/30 sm:bg-transparent" @click="showProfile = false"></div>
     <div x-show="showProfile" x-cloak x-trap.noscroll="showProfile"
         x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 translate-y-3 sm:translate-y-0 sm:scale-95" x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"

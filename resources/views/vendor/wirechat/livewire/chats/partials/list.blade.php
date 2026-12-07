@@ -63,9 +63,11 @@ $unreadIndicatorType = $this->panel()->getUnreadIndicatorType();
                 'dark:bg-[var(--wc-dark-secondary)] bg-[var(--wc-light-secondary)] border-r-4  border-opacity-20 border-[var(--wc-brand-primary)]'">
 
             <div class="shrink-0">
-                <x-wirechat::avatar key="chat-list-conversation-{{$key}}" wire:key="chatslist-key-{{$key}}" disappearing="{{ $conversation->hasDisappearingTurnedOn() }}"
+<span class="relative shrink-0" @if ($receiver && $conversation->isPrivate()) data-gz-online="{{ $receiver->getKey() }}" @endif>
+                                <x-wirechat::avatar key="chat-list-conversation-{{$key}}" wire:key="chatslist-key-{{$key}}" disappearing="{{ $conversation->hasDisappearingTurnedOn() }}"
                     group="{{ $conversation->isGroup() }}"
                     :src="$group ? $group?->cover_url : $receiver?->wirechat_avatar_url ?? null" class="w-12 h-12" />
+                </span>
             </div>
 
             <aside class="grid  grid-cols-12 w-full">

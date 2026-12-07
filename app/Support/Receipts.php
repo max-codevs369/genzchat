@@ -88,29 +88,7 @@ class Receipts
 
     public static function broadcast(Participant $changed): void
     {
-        $conversationId = $changed->conversation_id;
-
-        dispatch(function () use ($conversationId, $changed) {
-            $recipients = Wirechat::participantModelClass()::query()
-                ->where('conversation_id', $conversationId)
-                ->whereKeyNot($changed->getKey())
-                ->whereNull('exited_at')
-                ->get();
-
-            foreach ($recipients as $recipient) {
-                $participantable = $recipient->participantable;
-
-                if (! $participantable) {
-                    continue;
-                }
-
-                try {
-                    broadcast(new ReceiptUpdated($participantable, $conversationId, self::state($conversationId, $recipient->getKey())));
-                } catch (\Throwable $e) {
-                    report($e);
-                }
-            }
-        })->afterResponse();
+        \App\Jobs\BroadcastReceipts::dispatch((string) $changed->conversation_id, (int) $changed->getKey());
     }
 
     public static function meta(?Attachment $attachment): array

@@ -1,4 +1,13 @@
-@php $gzState = $this->receipts; @endphp
+@php $gzState = $this->receipts; $gzExtras = $this->extras; $gzPinned = $this->pinned; @endphp
+@if ($gzPinned)
+    <button type="button" class="gz-pinbar" wire:key="pin-{{ $gzPinned->id }}" wire:click="jumpToMessage({{ $gzPinned->id }})">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="size-[18px] shrink-0 text-[var(--wc-brand-primary)]" aria-hidden="true"><path d="M14.5 3.5 20.5 9.5M16.5 5.5 11 11l-4-1-2 2 7 7 2-2-1-4 5.5-5.5"/><path d="m8.5 15.5-5 5"/></svg>
+        <span class="min-w-0 flex-1 text-start">
+            <span class="block text-[13px] font-semibold text-[var(--wc-brand-primary)]">Pesan disematkan</span>
+            <span class="block truncate text-sm text-[var(--gz-text)]">{{ \App\Support\Receipts::preview($gzPinned) }}</span>
+        </span>
+    </button>
+@endif
 <main
     x-ref="main-chat-body"
     x-data="{
@@ -278,6 +287,9 @@
                     $revoked = (bool) $message->revoked_at;
                     $metaData = ['message' => $message, 'belongsToAuth' => $belongsToAuth, 'tick' => $revoked ? null : $tick];
                     $canEveryone = !$revoked && ($message->ownedBy($this->auth) || ($authParticipant->isAdmin() && $isGroup));
+                    $gzReact = $gzExtras['reactions'][$message->id] ?? null;
+                    $gzStarred = isset($gzExtras['stars'][$message->id]);
+                    $gzEditable = $belongsToAuth && !$revoked && !$attachment && $message->body && !$isEmoji && $message->created_at->gt(now()->subMinutes(15));
                 @endphp
                 <div
                     @class(['gz-row', 'is-out' => $belongsToAuth, 'is-in' => !$belongsToAuth, 'is-joined' => $sameAsPrevious])
@@ -288,6 +300,11 @@
                     @if ($canReply && !$revoked) data-gz-swipe="1" @endif
                     @if ($canEveryone) data-gz-everyone="1" @endif
                     @if ($message->body && !$revoked) data-gz-copy="{{ $message->body }}" @endif
+                    @unless ($revoked) data-gz-live="1" @endunless
+                    @if ($gzEditable) data-gz-edit="1" @endif
+                    @if ($message->pinned_at) data-gz-pinned="1" @endif
+                    @if ($gzStarred) data-gz-starred="1" @endif
+                    @if ($gzReact['mine'] ?? null) data-gz-mine="{{ $gzReact['mine'] }}" @endif
                 >
                     <span class="gz-swipe-icon" aria-hidden="true">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
@@ -357,6 +374,13 @@
                             @if ($message->body && !$isEmoji && !$revoked)
                                 @include('wirechat::livewire.chat.partials.message', ['sameAsNext' => $sameAsNext, 'showQuote' => !$attachment])
                             @endif
+
+                            @if ($gzReact && !$revoked)
+                                <button type="button" class="gz-reacts" data-gz-reacts aria-label="{{ $gzReact['count'] }} reaksi, lihat siapa saja" data-people='@json($gzReact['people'])'>
+                                    @foreach ($gzReact['emojis'] as $emoji)<span>{{ $emoji }}</span>@endforeach
+                                    @if ($gzReact['count'] > 1)<b>{{ $gzReact['count'] }}</b>@endif
+                                </button>
+                            @endif
                         </div>
                     </div>
                 </div>
@@ -371,11 +395,24 @@
     <div x-show="shown" x-ref="menu" role="menu" aria-label="Opsi pesan" :style="`left:${x}px;top:${y}px`"
         x-transition:enter="transition ease-out duration-100" x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100"
         class="gz-menu">
+        <div class="gz-react-row" x-show="item.live"><button type="button" role="menuitem" class="gz-react-btn" :class="item.mine === '👍' && 'is-on'" @click="react('👍')" aria-label="Reaksi 👍">👍</button><button type="button" role="menuitem" class="gz-react-btn" :class="item.mine === '❤️' && 'is-on'" @click="react('❤️')" aria-label="Reaksi ❤️">❤️</button><button type="button" role="menuitem" class="gz-react-btn" :class="item.mine === '😂' && 'is-on'" @click="react('😂')" aria-label="Reaksi 😂">😂</button><button type="button" role="menuitem" class="gz-react-btn" :class="item.mine === '😮' && 'is-on'" @click="react('😮')" aria-label="Reaksi 😮">😮</button><button type="button" role="menuitem" class="gz-react-btn" :class="item.mine === '😢' && 'is-on'" @click="react('😢')" aria-label="Reaksi 😢">😢</button><button type="button" role="menuitem" class="gz-react-btn" :class="item.mine === '🙏' && 'is-on'" @click="react('🙏')" aria-label="Reaksi 🙏">🙏</button></div>
         <button type="button" role="menuitem" x-show="item.reply" @click="reply()" class="gz-menu-item">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Balas
         </button>
         <button type="button" role="menuitem" x-show="item.copy" @click="copy()" class="gz-menu-item">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8.5" y="8.5" width="12" height="12" rx="2.5"/><path d="M15.5 8.5V6a2.5 2.5 0 0 0-2.5-2.5H6A2.5 2.5 0 0 0 3.5 6v7A2.5 2.5 0 0 0 6 15.5h2.5"/></svg>Salin teks
+        </button>
+        <button type="button" role="menuitem" x-show="item.edit" @click="edit()" class="gz-menu-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg>Edit
+        </button>
+        <button type="button" role="menuitem" x-show="item.live" @click="forward()" class="gz-menu-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5V20"/></svg>Teruskan
+        </button>
+        <button type="button" role="menuitem" x-show="item.live" @click="call('togglePin')" class="gz-menu-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 3.5 20.5 9.5M16.5 5.5 11 11l-4-1-2 2 7 7 2-2-1-4 5.5-5.5"/><path d="m8.5 15.5-5 5"/></svg><span x-text="item.pinned ? 'Lepas sematan' : 'Sematkan'"></span>
+        </button>
+        <button type="button" role="menuitem" x-show="item.live" @click="call('toggleStar')" class="gz-menu-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.8 2.5 5.1 5.6.8-4 4 .9 5.6-5-2.7-5 2.7.9-5.6-4-4 5.6-.8Z"/></svg><span x-text="item.starred ? 'Lepas bintang' : 'Beri bintang'"></span>
         </button>
         @if ($this->panel()->hasDeleteMessageActions())
             <button type="button" role="menuitem" @click="remove()" class="gz-menu-item text-red-600 dark:text-red-400">
@@ -400,5 +437,58 @@
             <button type="button" @click="open = false; $wire.deleteForMe(id)" class="gz-sheet-btn text-red-600 dark:text-red-400">Hapus untuk saya</button>
             <button type="button" @click="open = false" class="gz-sheet-btn text-[var(--gz-text)]">Batal</button>
         </div>
+    </div>
+</div>
+
+<div x-data="gzEdit" x-cloak @gz-edit.window="start($event.detail)" @keydown.escape.window="open = false">
+    <div x-show="open" x-transition.opacity.duration.150ms class="fixed inset-0 z-[60] bg-black/40" @click="open = false"></div>
+    <form x-show="open" x-trap.noscroll="open" role="dialog" aria-modal="true" aria-labelledby="gz-edit-title" @submit.prevent="save()"
+        x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95" x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
+        class="gz-sheet">
+        <h2 id="gz-edit-title" class="text-[17px] font-semibold text-[var(--gz-text)]">Edit pesan</h2>
+        <textarea x-ref="field" x-model="text" rows="3" maxlength="1700" aria-label="Isi pesan" class="gz-edit-field" @keydown.enter="if (!$event.shiftKey) { $event.preventDefault(); save(); }"></textarea>
+        <div class="mt-3 flex justify-end gap-2">
+            <button type="button" @click="open = false" class="gz-pill-btn">Batal</button>
+            <button type="submit" class="gz-pill-btn is-primary" :disabled="!text.trim()">Simpan</button>
+        </div>
+    </form>
+</div>
+
+<div x-data="gzForward" x-cloak @gz-forward.window="start($event.detail)" @keydown.escape.window="open = false">
+    <div x-show="open" x-transition.opacity.duration.150ms class="fixed inset-0 z-[60] bg-black/40" @click="open = false"></div>
+    <div x-show="open" x-trap.noscroll="open" role="dialog" aria-modal="true" aria-labelledby="gz-fw-title"
+        x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95" x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
+        class="gz-sheet gz-sheet-tall">
+        <h2 id="gz-fw-title" class="text-[17px] font-semibold text-[var(--gz-text)]">Teruskan ke…</h2>
+        <input type="search" x-model="q" placeholder="Cari obrolan" aria-label="Cari obrolan" class="gz-edit-field mt-3 !min-h-0 py-2">
+        <div class="mt-2 min-h-0 flex-1 overflow-y-auto">
+            <p x-show="loading" class="py-6 text-center text-sm text-[var(--gz-muted)]">Memuat obrolan…</p>
+            <template x-for="t in filtered" :key="t.id">
+                <label class="gz-fw-item">
+                    <input type="checkbox" :value="t.id" x-model="picked" :disabled="!picked.includes(t.id) && picked.length >= 5" class="sr-only peer">
+                    <span class="gz-fw-avatar"><template x-if="t.avatar"><img :src="t.avatar" alt="" width="40" height="40"></template><span x-show="!t.avatar" x-text="t.name.slice(0, 1).toUpperCase()"></span></span>
+                    <span class="min-w-0 flex-1 truncate text-[15px] text-[var(--gz-text)]" x-text="t.name"></span>
+                    <span class="gz-fw-check" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m3.5 8.5 3 3 6-7"/></svg></span>
+                </label>
+            </template>
+        </div>
+        <div class="mt-3 flex items-center justify-between gap-2">
+            <span class="text-sm text-[var(--gz-muted)]" x-text="picked.length ? picked.length + ' dipilih (maks. 5)' : 'Pilih sampai 5 obrolan'"></span>
+            <button type="button" class="gz-pill-btn is-primary" :disabled="!picked.length || sending" @click="send()">Kirim</button>
+        </div>
+    </div>
+</div>
+
+<div x-data="{ open: false, people: [] }" x-cloak @gz-reacts.window="people = $event.detail; open = true" @keydown.escape.window="open = false">
+    <div x-show="open" x-transition.opacity.duration.150ms class="fixed inset-0 z-[60] bg-black/40" @click="open = false"></div>
+    <div x-show="open" x-trap.noscroll="open" role="dialog" aria-modal="true" aria-labelledby="gz-rx-title" class="gz-sheet"
+        x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 translate-y-4" x-transition:enter-end="opacity-100 translate-y-0">
+        <h2 id="gz-rx-title" class="text-[17px] font-semibold text-[var(--gz-text)]" x-text="people.length + ' reaksi'"></h2>
+        <ul class="mt-2">
+            <template x-for="(p, i) in people" :key="i">
+                <li class="flex items-center justify-between py-2 text-[15px] text-[var(--gz-text)]"><span x-text="p.name"></span><span class="text-xl" x-text="p.emoji"></span></li>
+            </template>
+        </ul>
+        <button type="button" @click="open = false" class="gz-sheet-btn mt-2 text-[var(--gz-text)]">Tutup</button>
     </div>
 </div>

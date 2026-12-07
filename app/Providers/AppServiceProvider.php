@@ -33,7 +33,10 @@ class AppServiceProvider extends ServiceProvider
         }
 
         Message::created(function (Message $message) {
-            SendMessagePush::dispatchAfterResponse($message->id);
+            if ($message->getAttribute('kind') === 'call-quiet') {
+                return;
+            }
+            SendMessagePush::dispatch($message->id);
         });
 
         Participant::updated(function (Participant $participant) {

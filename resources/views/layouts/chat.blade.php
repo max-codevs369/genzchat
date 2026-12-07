@@ -22,6 +22,10 @@
         </main>
     </div>
 
+    @auth
+        @include('partials.gz-overlays')
+    @endauth
+
     @livewireScripts
     @wirechatAssets(panel: $panel)
 </body>

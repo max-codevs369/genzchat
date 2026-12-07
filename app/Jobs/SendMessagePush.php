@@ -5,16 +5,18 @@ namespace App\Jobs;
 use App\Models\User;
 use App\Notifications\NewMessagePush;
 use App\Support\Receipts;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Wirechat\Wirechat\Facades\Wirechat;
 use Wirechat\Wirechat\Models\Message;
 
-class SendMessagePush
+class SendMessagePush implements ShouldQueue
 {
-    use Dispatchable;
+    use Queueable;
 
     public function __construct(private int $messageId)
     {

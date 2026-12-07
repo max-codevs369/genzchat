@@ -51,6 +51,7 @@ class User extends Authenticatable implements MustVerifyEmailContract, WirechatU
     {
         return [
             'email_verified_at' => 'datetime',
+            'last_seen_at' => 'datetime',
             'password' => 'hashed',
         ];
     }

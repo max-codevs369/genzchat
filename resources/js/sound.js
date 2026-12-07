@@ -54,3 +54,34 @@ export function initSound() {
         if (document.visibilityState === 'visible' && ctx?.state === 'suspended') ctx.resume().catch(() => {});
     });
 }
+
+let ringTimer = null;
+
+export function startRing(kind = 'incoming') {
+    stopRing();
+    unlock();
+    const play = () => {
+        if (!ctx || ctx.state !== 'running') return;
+        const t = ctx.currentTime + 0.01;
+        if (kind === 'incoming') {
+            [0, 0.18, 0.36].forEach((d, k) => tone(t + d, [659, 784, 988][k], 0.16, 0.2, 'triangle'));
+            [0, 0.18, 0.36].forEach((d, k) => tone(t + 0.9 + d, [659, 784, 988][k], 0.16, 0.2, 'triangle'));
+        } else {
+            tone(t, 425, 1.0, 0.06);
+        }
+    };
+    play();
+    ringTimer = setInterval(play, kind === 'incoming' ? 2600 : 3000);
+}
+
+export function stopRing() {
+    clearInterval(ringTimer);
+    ringTimer = null;
+}
+
+export function playEnd() {
+    if (!ctx || ctx.state !== 'running') return;
+    const t = ctx.currentTime + 0.01;
+    tone(t, 480, 0.18, 0.1);
+    tone(t + 0.22, 360, 0.28, 0.1);
+}

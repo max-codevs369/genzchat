@@ -13,6 +13,8 @@ use Wirechat\Wirechat\Models\Message;
 
 class Chat extends BaseChat
 {
+    use Concerns\MessageActions;
+
     public $voice;
 
     #[Computed]
@@ -31,7 +33,11 @@ class Chat extends BaseChat
 
         $newMessage = Wirechat::messageModelClass()::find($event['message']['id']);
 
-        if (! $newMessage || $newMessage->participant?->isParticipantable(auth()->user())) {
+        if (! $newMessage || ($newMessage->participant?->isParticipantable(auth()->user()) && ! str_starts_with((string) $newMessage->kind, 'call'))) {
+            return null;
+        }
+
+        if (collect($this->loadedMessages)->flatten(1)->contains(fn ($m) => $m && $m->id === $newMessage->id)) {
             return null;
         }
 
@@ -43,6 +49,13 @@ class Chat extends BaseChat
 
         $this->dispatch('gz-arrived');
         $this->dispatch('refresh')->to('wirechat.chats');
+    }
+
+    public function sendText(string $text)
+    {
+        $this->body = mb_substr($text, 0, 1700);
+
+        return $this->sendMessage();
     }
 
     public function deleteForEveryone(string $id): void
@@ -68,15 +81,9 @@ class Chat extends BaseChat
 
         $this->dispatch('refresh')->to('wirechat.chats');
 
-        $panel = $this->panel()->getId();
-
-        dispatch(function () use ($message, $panel) {
-            try {
-                broadcast(new \Wirechat\Wirechat\Events\MessageDeleted($message, $panel))->toOthers();
-            } catch (\Throwable $e) {
-                report($e);
-            }
-        })->afterResponse();
+        $event = new \Wirechat\Wirechat\Events\MessageDeleted($message, $this->panel()->getId());
+        $event->dontBroadcastToCurrentUser();
+        dispatch(new \Illuminate\Broadcasting\BroadcastEvent($event));
     }
 
     public function removeDeletedMessage($event)
@@ -184,7 +191,7 @@ class Chat extends BaseChat
 
         $this->append($message);
         $this->conversation->touch();
-        dispatch(fn () => $this->dispatchMessageCreatedEvent($message))->afterResponse();
+        $this->dispatchMessageCreatedEvent($message);
         $this->dispatch('refresh')->to('wirechat.chats');
         $this->dispatch('scroll-bottom');
         $this->removeReply();

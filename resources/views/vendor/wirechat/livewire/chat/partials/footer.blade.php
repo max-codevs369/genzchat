@@ -318,7 +318,7 @@
                     });
                 @endif
                     "
-                    @submit.prevent="((body && body?.trim().length > 0) || ($wire.media && $wire.media.length > 0)|| ($wire.files && $wire.files.length > 0)) ? $wire.sendMessage() : null"
+                    @submit.prevent="gzSend($wire, $refs.body)"
                     method="POST" autocapitalize="off" class="gz-form">
                     @csrf
 
@@ -465,7 +465,7 @@
                             @input="$el.style.height = 'auto'; $el.style.height = $el.scrollHeight + 'px';"
                             @keydown.shift.enter.prevent="insertNewLine($el)" {{-- @keydown.enter.prevent prevents the
                                default behavior of Enter key press only if Shift is not held down. --}} @keydown.enter.prevent=""
-                            @keyup.enter.prevent="$event.shiftKey ? null : (((body && body?.trim().length > 0) || ($wire.media && $wire.media.length > 0)) ? $wire.sendMessage() : null)"
+                            @keyup.enter.prevent="$event.shiftKey ? null : gzSend($wire, $el)"
                             class="wc-textarea gz-textarea"
                             x-init="
                               @if($hasEmojiPicker)

@@ -1,5 +1,6 @@
 import { toast } from './toast';
 import { initSound, playSound } from './sound';
+import { applyPresence, clearTyping, initPresence, sendTyping } from './presence';
 
 const RANK = { sent: 0, delivered: 1, read: 2 };
 const LABEL = { sent: 'Terkirim', delivered: 'Diterima', read: 'Dibaca' };
@@ -78,6 +79,7 @@ function queueApply() {
         applyQueued = false;
         applyReceipts();
         checkNewRows();
+        applyPresence();
     });
 }
 
@@ -120,16 +122,24 @@ function initReceipts() {
     const listen = () => {
         if (!window.Echo) return;
         window.Echo.private(channel)
+            .listen('.gz.msgchange', (event) => {
+                if (String(event.conversation) !== openConversation()) return;
+                const wire = component(document.querySelector('main.gz-thread'));
+                wire?.$refresh();
+                if (event.react) playSound('elsewhere');
+            })
             .listen('.gz.receipt', (event) => {
                 receipts.set(String(event.conversation), { d: event.d, r: event.r });
                 queueApply();
             })
             .listen('.Wirechat\\Wirechat\\Events\\NotifyParticipant', (event) => {
                 pingDelivered();
+                clearTyping(String(event?.message?.conversation_id));
                 if (String(event?.message?.conversation_id) !== openConversation()) playSound('elsewhere');
             });
     };
     listen();
+    initPresence(channel);
 }
 
 function initSwipe() {
@@ -138,6 +148,13 @@ function initSwipe() {
     let pressTimer;
 
     document.addEventListener('click', (e) => {
+        const chip = e.target.closest('[data-gz-reacts]');
+        if (chip) {
+            try {
+                window.dispatchEvent(new CustomEvent('gz-reacts', { detail: JSON.parse(chip.dataset.people || '[]') }));
+            } catch {}
+            return;
+        }
         const button = e.target.closest('[data-gz-reply], [data-gz-menu]');
         const row = button?.closest('[data-gz-id]');
         if (!row) return;
@@ -205,6 +222,43 @@ function initSwipe() {
     document.addEventListener('pointercancel', end);
 }
 
+function pendingBubble(text) {
+    const thread = document.querySelector('main.gz-thread');
+    if (!thread) return null;
+    const row = document.createElement('div');
+    row.className = 'gz-row is-out gz-pending';
+    const now = new Date();
+    row.innerHTML = '<div class="gz-row-body"><div class="gz-stack"><div class="gz-bubble has-tail"><div class="gz-text"></div><span class="gz-meta is-pinned"><time></time><svg class="gz-clock" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-label="Mengirim"><circle cx="8" cy="8" r="6"/><path d="M8 4.8V8l2 1.4"/></svg></span></div></div></div>';
+    const body = row.querySelector('.gz-text');
+    body.textContent = text;
+    body.insertAdjacentHTML('beforeend', '<span class="gz-meta-spacer" aria-hidden="true"></span>');
+    row.querySelector('time').textContent = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    const rows = thread.querySelectorAll('.gz-row');
+    const last = rows[rows.length - 1];
+    if (last) last.after(row);
+    else thread.append(row);
+    thread.scrollTop = thread.scrollHeight;
+    return row;
+}
+
+export function sendNow(wire, textarea) {
+    if ((wire.media && wire.media.length) || (wire.files && wire.files.length)) return wire.sendMessage();
+    const text = (textarea?.value || '').trim();
+    if (!text) return null;
+    const conv = openConversation();
+    const pending = pendingBubble(text);
+    textarea._x_model?.set('');
+    textarea.value = '';
+    textarea.style.height = 'auto';
+    sendTyping(conv, 'stop');
+    return wire.sendText(text).then(() => {
+        setTimeout(() => pending?.isConnected && pending.remove(), 4000);
+    }).catch(() => {
+        pending?.classList.add('is-failed');
+        toast('Pesan gagal terkirim. Cek koneksimu.');
+    });
+}
+
 function openMenu(row, x, y) {
     window.dispatchEvent(new CustomEvent('gz-menu', {
         detail: {
@@ -214,6 +268,11 @@ function openMenu(row, x, y) {
             reply: row.hasAttribute('data-gz-swipe'),
             copy: row.dataset.gzCopy ?? '',
             everyone: row.hasAttribute('data-gz-everyone'),
+            live: row.hasAttribute('data-gz-live'),
+            edit: row.hasAttribute('data-gz-edit'),
+            pinned: row.hasAttribute('data-gz-pinned'),
+            starred: row.hasAttribute('data-gz-starred'),
+            mine: row.dataset.gzMine || null,
             wire: component(row)?.id,
         },
     }));
@@ -224,7 +283,7 @@ function menu() {
         shown: false,
         x: 0,
         y: 0,
-        item: { reply: false, copy: '', everyone: false },
+        item: { reply: false, copy: '', everyone: false, live: false, edit: false, pinned: false, starred: false, mine: null },
         open(detail) {
             this.item = detail;
             this.shown = true;
@@ -257,6 +316,83 @@ function menu() {
             this.close();
             window.dispatchEvent(new CustomEvent('gz-delete', { detail: { id: this.item.id, everyone: this.item.everyone } }));
         },
+        wire() {
+            return window.Livewire.find(this.item.wire);
+        },
+        react(emoji) {
+            this.close();
+            const row = document.querySelector(`[data-gz-id="${CSS.escape(this.item.id)}"]`);
+            row?.querySelector('.gz-stack')?.classList.add('gz-pop');
+            this.wire()?.react(this.item.id, emoji);
+        },
+        call(method) {
+            this.close();
+            this.wire()?.[method](this.item.id);
+        },
+        edit() {
+            this.close();
+            window.dispatchEvent(new CustomEvent('gz-edit', { detail: { id: this.item.id, text: this.item.copy, wire: this.item.wire } }));
+        },
+        forward() {
+            this.close();
+            window.dispatchEvent(new CustomEvent('gz-forward', { detail: { id: this.item.id, wire: this.item.wire } }));
+        },
+    };
+}
+
+function editor() {
+    return {
+        open: false,
+        text: '',
+        id: null,
+        wire: null,
+        start(detail) {
+            Object.assign(this, { id: detail.id, text: detail.text, wire: detail.wire, open: true });
+            this.$nextTick(() => {
+                const field = this.$refs.field;
+                field.focus();
+                field.setSelectionRange(field.value.length, field.value.length);
+            });
+        },
+        save() {
+            const text = this.text.trim();
+            if (!text) return;
+            this.open = false;
+            const row = document.querySelector(`[data-gz-id="${CSS.escape(this.id)}"] .gz-text`);
+            if (row?.firstChild?.nodeType === 3) row.firstChild.textContent = text;
+            window.Livewire.find(this.wire)?.editText(this.id, text);
+        },
+    };
+}
+
+function forwarder() {
+    return {
+        open: false,
+        loading: false,
+        sending: false,
+        q: '',
+        targets: [],
+        picked: [],
+        id: null,
+        wire: null,
+        get filtered() {
+            const q = this.q.trim().toLowerCase();
+            return q ? this.targets.filter((t) => t.name.toLowerCase().includes(q)) : this.targets;
+        },
+        async start(detail) {
+            Object.assign(this, { id: detail.id, wire: detail.wire, picked: [], q: '', open: true, sending: false });
+            if (this.targets.length) return;
+            this.loading = true;
+            this.targets = (await window.Livewire.find(this.wire)?.forwardTargets()) || [];
+            this.loading = false;
+        },
+        async send() {
+            if (!this.picked.length) return;
+            this.sending = true;
+            await window.Livewire.find(this.wire)?.forward(this.id, this.picked);
+            this.open = false;
+            this.sending = false;
+        },
     };
 }
 
@@ -271,6 +407,19 @@ function recorder() {
         levels: Array(32).fill(8),
         get clock() {
             return format(this.elapsed / 1000);
+        },
+        init() {
+            let beat = null;
+            this.$watch('active', (on) => {
+                const conv = openConversation();
+                clearInterval(beat);
+                if (on) {
+                    sendTyping(conv, 'recording');
+                    beat = setInterval(() => sendTyping(conv, 'recording'), 2600);
+                } else {
+                    sendTyping(conv, 'stop');
+                }
+            });
         },
         async press(e) {
             if (this.active || this.sending) return;
@@ -487,6 +636,8 @@ export function registerChat(Alpine) {
     Alpine.data('gzRecorder', recorder);
     Alpine.data('gzVoice', voice);
     Alpine.data('gzMenu', menu);
+    Alpine.data('gzEdit', editor);
+    Alpine.data('gzForward', forwarder);
 }
 
 export function initChat() {

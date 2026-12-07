@@ -1,4 +1,4 @@
-const CACHE = 'genz-v5';
+const CACHE = 'genz-v6';
 const OFFLINE = '/offline.html';
 const PRECACHE = [OFFLINE, '/icon-192x192.png', '/badge-96.png', '/favicon.ico'];
 
@@ -69,6 +69,7 @@ self.addEventListener('push', (event) => {
         const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
         clients.forEach((client) => client.postMessage({ type: 'gz:push', url }));
         if (lookingAt(clients, url)) return;
+        if (String(data.tag || '').startsWith('call-') && clients.some((c) => c.visibilityState === 'visible')) return;
         await self.registration.showNotification(data.title || 'GenZ Chat', {
             body: data.body || 'Ada pesan baru',
             icon: data.icon || '/icon-192x192.png',

@@ -279,6 +279,14 @@
     width: 4rem;
 }
 
+.gz-meta-spacer.is-edited {
+    margin-inline-start: 2.6rem;
+}
+
+.gz-meta-spacer.is-starred {
+    padding-inline-start: 1rem;
+}
+
 .gz-meta.is-pinned {
     position: absolute;
     right: 0.6rem;
@@ -459,6 +467,40 @@
 .gz-notif-card {
     @apply fixed inset-x-3 z-40 flex items-start gap-3 rounded-2xl bg-white p-3 shadow-[0_8px_28px_rgba(16,35,47,0.2)] ring-1 ring-black/5 dark:bg-[#202b36] dark:ring-white/10 md:left-3 md:right-auto md:w-[336px] lg:w-[376px] xl:w-[476px];
     bottom: calc(0.75rem + env(safe-area-inset-bottom));
+}
+
+.gz-sub {
+    @apply truncate text-[13px] leading-tight;
+    color: var(--gz-muted);
+}
+
+.gz-sub.is-live {
+    color: #1f8ce6;
+}
+
+.dark .gz-sub.is-live {
+    color: #6ab8ff;
+}
+
+[data-gz-online].is-online::after {
+    content: '';
+    @apply absolute bottom-0 end-0 size-3.5 rounded-full border-2 border-white bg-[#2fbf71] dark:border-[#17212b];
+}
+
+.gz-typing-line {
+    @apply truncate text-sm font-medium text-[#1f8ce6] dark:text-[#6ab8ff];
+}
+
+[data-gz-preview].is-typing > :not(.gz-typing-line):not([dusk="messagePreviewTime"]) {
+    display: none;
+}
+
+.gz-pending .gz-clock {
+    @apply ms-0.5 size-3.5;
+}
+
+.gz-pending.is-failed .gz-bubble {
+    @apply ring-2 ring-red-500/60;
 }
 
 .gz-composer {
@@ -693,6 +735,110 @@
     background: var(--gz-panel);
 }
 
+.gz-sheet-tall {
+    @apply flex max-h-[85dvh] flex-col sm:max-h-[32rem];
+}
+
+.gz-edit-field {
+    @apply mt-3 block min-h-[5rem] w-full resize-none rounded-xl border-0 px-3 py-2.5 text-[15px] ring-1 ring-black/10 focus:ring-2 focus:ring-[#3390ec] dark:ring-white/10;
+    background: var(--gz-bg, transparent);
+    color: var(--gz-text);
+}
+
+.gz-pill-btn {
+    @apply rounded-full px-4 py-2 text-sm font-semibold text-[var(--wc-brand-primary)] transition hover:bg-black/5 disabled:opacity-40 dark:hover:bg-white/5;
+}
+
+.gz-pill-btn.is-primary {
+    @apply bg-[var(--wc-brand-primary)] text-white hover:bg-[var(--wc-brand-primary)] hover:brightness-110;
+}
+
+.gz-fw-item {
+    @apply flex cursor-pointer items-center gap-3 rounded-xl px-2 py-2 hover:bg-black/5 dark:hover:bg-white/5;
+}
+
+.gz-fw-avatar {
+    @apply grid size-10 shrink-0 place-items-center overflow-hidden rounded-full bg-[#5fa8e8] text-base font-semibold text-white;
+}
+
+.gz-fw-avatar img {
+    @apply size-full object-cover;
+}
+
+.gz-fw-check {
+    @apply grid size-5 shrink-0 place-items-center rounded-full text-transparent ring-2 ring-black/20 dark:ring-white/25;
+}
+
+.gz-fw-check svg {
+    @apply size-3.5;
+}
+
+.peer:checked ~ .gz-fw-check {
+    @apply bg-[var(--wc-brand-primary)] text-white ring-[var(--wc-brand-primary)];
+}
+
+.peer:focus-visible ~ .gz-fw-check {
+    @apply ring-[#3390ec] ring-offset-2;
+}
+
+.gz-react-row {
+    @apply mb-1 flex justify-between gap-0.5 border-b border-black/5 px-1 pb-1.5 dark:border-white/10;
+}
+
+.gz-react-btn {
+    @apply grid size-9 place-items-center rounded-full text-[22px] leading-none transition hover:scale-110 hover:bg-black/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3390ec] dark:hover:bg-white/10;
+}
+
+.gz-react-btn.is-on {
+    @apply bg-[#3390ec]/15;
+}
+
+.gz-reacts {
+    @apply relative z-[1] -mt-1.5 mb-0.5 inline-flex h-6 items-center gap-0.5 self-end rounded-full px-1.5 text-[13px] leading-none shadow-sm ring-1 ring-black/5 dark:ring-white/10;
+    background: var(--gz-panel);
+}
+
+.is-in .gz-reacts {
+    @apply self-start;
+}
+
+.gz-reacts b {
+    @apply ms-0.5 text-xs font-medium text-[var(--gz-muted)];
+}
+
+.gz-pop {
+    animation: gz-pop 0.25s ease-out;
+}
+
+@keyframes gz-pop {
+    50% { transform: scale(1.03); }
+}
+
+.gz-meta-star {
+    @apply size-3 shrink-0;
+}
+
+.gz-meta-edited {
+    @apply italic;
+}
+
+.gz-forwarded {
+    @apply mb-0.5 flex items-center gap-1 text-[13px] italic text-[var(--gz-muted)];
+}
+
+.is-out .gz-forwarded {
+    color: var(--gz-meta-out);
+}
+
+.gz-forwarded svg {
+    @apply size-3.5;
+}
+
+.gz-pinbar {
+    @apply flex w-full items-center gap-3 border-b border-black/5 px-4 py-1.5 transition hover:brightness-95 dark:border-white/10;
+    background: var(--gz-panel);
+}
+
 .gz-sheet-btn {
     @apply w-full rounded-xl px-3 py-3 text-start text-[15px] font-medium transition hover:bg-black/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3390ec] dark:hover:bg-white/5;
 }
@@ -712,4 +858,236 @@
 @keyframes gz-flash {
     0%, 30% { background-color: rgba(51, 144, 236, 0.22); }
     100% { background-color: transparent; }
+}
+
+.gz-status-strip {
+    @apply -mx-3 mb-1 flex gap-3 overflow-x-auto px-3 pb-2 pt-1;
+    scrollbar-width: none;
+}
+
+.gz-status-strip::-webkit-scrollbar {
+    display: none;
+}
+
+.gz-status-item {
+    @apply relative shrink-0;
+}
+
+.gz-status-btn {
+    @apply flex w-[62px] flex-col items-center gap-1 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3390ec];
+}
+
+.gz-ring {
+    @apply grid size-[58px] place-items-center rounded-full p-[2.5px];
+}
+
+.gz-ring.is-new {
+    background: conic-gradient(#3390ec, #2fbf71, #3390ec);
+}
+
+.gz-ring.is-mine {
+    background: conic-gradient(#2fbf71, #3390ec, #2fbf71);
+}
+
+.gz-ring.is-seen {
+    @apply bg-black/20 dark:bg-white/25;
+}
+
+.gz-ring .gz-ring-avatar {
+    @apply size-full border-[2.5px] border-[var(--wc-light-primary)] dark:border-[var(--wc-dark-primary)];
+}
+
+.gz-ring-avatar {
+    @apply grid shrink-0 place-items-center overflow-hidden rounded-full bg-[#5fa8e8];
+}
+
+.gz-ring-avatar img {
+    @apply size-full object-cover;
+}
+
+.gz-ring-initials {
+    @apply text-base font-semibold text-white;
+}
+
+.gz-status-name {
+    @apply w-full truncate text-center text-xs text-[var(--gz-text)];
+}
+
+.gz-status-add {
+    @apply absolute end-0 top-[40px] grid size-5 place-items-center rounded-full border-2 border-[var(--wc-light-primary)] bg-[var(--wc-brand-primary)] text-white dark:border-[var(--wc-dark-primary)];
+}
+
+.gz-status-add svg {
+    @apply size-3;
+}
+
+.gz-story {
+    @apply fixed inset-0 z-[80] grid place-items-center bg-black;
+}
+
+.gz-story-frame {
+    @apply relative flex h-full w-full max-w-[460px] flex-col overflow-hidden text-white sm:h-[min(92dvh,820px)] sm:rounded-2xl;
+    background: #0b141a;
+}
+
+.gz-story-bars {
+    @apply absolute inset-x-2 top-[max(0.5rem,env(safe-area-inset-top))] z-[2] flex gap-1;
+}
+
+.gz-story-bars span {
+    @apply h-[3px] flex-1 overflow-hidden rounded-full bg-white/35;
+}
+
+.gz-story-bars i {
+    @apply block h-full bg-white;
+}
+
+.gz-story-top {
+    @apply absolute inset-x-0 top-0 z-[2] flex items-center gap-2 bg-gradient-to-b from-black/55 to-transparent px-3 pb-6 pt-[max(1.25rem,calc(env(safe-area-inset-top)+0.75rem))];
+}
+
+.gz-story-icon {
+    @apply grid size-10 shrink-0 place-items-center rounded-full text-white/95 hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white;
+}
+
+.gz-story-icon svg {
+    @apply size-[22px];
+}
+
+.gz-story-stage {
+    @apply relative flex min-h-0 flex-1 select-none items-center justify-center;
+}
+
+.gz-story-text {
+    @apply flex h-full w-full items-center justify-center px-8 text-center;
+}
+
+.gz-story-text p,
+.gz-story-text textarea {
+    @apply w-full whitespace-pre-wrap break-words text-[clamp(1.25rem,5.5vw,2rem)] font-medium leading-snug text-white;
+}
+
+.gz-story-text textarea {
+    @apply resize-none border-0 bg-transparent text-center placeholder:text-white/60 focus:ring-0;
+}
+
+.gz-story-photo {
+    @apply relative flex h-full w-full items-center justify-center;
+}
+
+.gz-story-photo img {
+    @apply max-h-full max-w-full object-contain;
+}
+
+.gz-story-caption {
+    @apply absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-5 pb-16 pt-10 text-center text-[15px];
+}
+
+.gz-story-views {
+    @apply absolute bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 z-[2] flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-black/40 px-4 py-2 text-sm font-medium;
+}
+
+.gz-story-views svg {
+    @apply size-5;
+}
+
+.gz-story-sheet {
+    @apply absolute inset-x-0 bottom-0 z-20 rounded-t-3xl px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-5;
+    background: var(--gz-panel);
+}
+
+.gz-story-send {
+    @apply flex items-center gap-2 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2;
+}
+
+.gz-story-input {
+    @apply min-w-0 flex-1 rounded-full border-0 bg-white/15 px-4 py-2.5 text-[15px] text-white placeholder:text-white/60 focus:ring-2 focus:ring-white/60;
+}
+
+.gz-story-go {
+    @apply grid size-12 shrink-0 place-items-center rounded-full bg-[var(--wc-brand-primary)] text-white shadow-lg disabled:opacity-50;
+}
+
+.gz-story-go svg {
+    @apply size-6;
+}
+
+.gz-call {
+    @apply fixed inset-0 z-[90] flex flex-col items-center justify-between overflow-hidden text-white;
+    background: radial-gradient(120% 80% at 50% 0%, #2a4a6b 0%, #0e1a26 55%, #0a1118 100%);
+}
+
+.gz-call-remote {
+    @apply absolute inset-0 size-full bg-black object-cover;
+}
+
+.gz-call-head {
+    @apply relative z-[1] flex flex-col items-center gap-1 px-6 pt-[max(4rem,calc(env(safe-area-inset-top)+3rem))] text-center;
+}
+
+.gz-call-head.is-compact {
+    @apply w-full bg-gradient-to-b from-black/60 to-transparent pb-8 pt-[max(1.25rem,calc(env(safe-area-inset-top)+0.75rem))];
+}
+
+.gz-call-avatar {
+    @apply relative mb-4 grid size-28 place-items-center rounded-full bg-[#5fa8e8] text-3xl font-semibold;
+}
+
+.gz-call-avatar img {
+    @apply size-full rounded-full object-cover;
+}
+
+.gz-call-pulse {
+    @apply absolute inset-0 rounded-full ring-4 ring-white/30;
+    animation: gz-call-pulse 1.6s ease-out infinite;
+}
+
+@keyframes gz-call-pulse {
+    from { transform: scale(1); opacity: 0.9; }
+    to { transform: scale(1.45); opacity: 0; }
+}
+
+.gz-call-name {
+    @apply max-w-full truncate text-2xl font-semibold;
+}
+
+.gz-call-label {
+    @apply text-[15px] tabular-nums text-white/80;
+}
+
+.gz-call-local {
+    @apply absolute end-4 top-[max(6rem,calc(env(safe-area-inset-top)+5rem))] z-[2] aspect-[3/4] w-[28vw] max-w-[150px] rounded-2xl bg-black object-cover shadow-xl ring-1 ring-white/20;
+}
+
+.gz-call-local.is-mirror {
+    transform: scaleX(-1);
+}
+
+.gz-call-bar {
+    @apply relative z-[1] w-full max-w-md px-6 pb-[max(2.5rem,calc(env(safe-area-inset-bottom)+1.5rem))];
+}
+
+.gz-call-btn {
+    @apply grid size-14 place-items-center rounded-full bg-white/15 text-white backdrop-blur transition hover:bg-white/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-white;
+}
+
+.gz-call-btn svg {
+    @apply size-6;
+}
+
+.gz-call-btn.is-on {
+    @apply bg-white text-[#0e1a26];
+}
+
+.gz-call-btn.is-red {
+    @apply bg-[#e53935] hover:bg-[#d32f2f];
+}
+
+.gz-call-btn.is-green {
+    @apply bg-[#2fbf71] hover:bg-[#28a862];
+}
+
+.gz-call-btn.is-red svg,
+.gz-call-btn.is-green svg {
+    @apply size-7;
 }

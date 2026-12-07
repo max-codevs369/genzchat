@@ -32,8 +32,8 @@
         @endif
 
         {{-- Receiver wirechat::Avatar --}}
-        <section class="grid grid-cols-12 w-full">
-            <div class="shrink-0 col-span-11 w-full truncate overflow-h-hidden relative">
+        <section class="flex min-w-0 w-full items-center gap-1">
+            <div class="min-w-0 flex-1 relative">
 
                 {{-- Group --}}
                 @if ($conversation->isGroup())
@@ -46,9 +46,11 @@
                             <x-wirechat::avatar disappearing="{{ $conversation->hasDisappearingTurnedOn() }}"
                                 :group="true" :src="$group?->cover_url ?? null "
                                 class="h-8 w-8 lg:w-10 lg:h-10 " />
-                            <h6 class="font-bold text-base text-gray-800 dark:text-white w-full truncate">
-                                {{ $group?->name }}
-                            </h6>
+                            @php $gzMembers = \App\Support\Contacts::conversationUsers($conversation->id, auth()->user())->map(fn ($u) => strtok($u->name, ' '))->take(6)->implode(', '); @endphp
+                            <div class="min-w-0 flex-1">
+                                <p class="font-semibold text-[16px] leading-tight text-[var(--gz-text)] truncate">{{ $group?->name }}</p>
+                                <p class="gz-sub" data-gz-sub data-conv="{{ $conversation->id }}" data-group="1" data-idle="Kamu, {{ $gzMembers }}">Kamu, {{ $gzMembers }}</p>
+                            </div>
                         </div>
                     </x-wirechat::actions.show-group-info>
                 @else
@@ -61,11 +63,11 @@
                             <x-wirechat::avatar disappearing="{{ $conversation->hasDisappearingTurnedOn() }}"
                                 :group="false" :src="$receiver?->wirechat_avatar_url ?? null"
                                 class="h-8 w-8 lg:w-10 lg:h-10 " />
-                            <h6 class="font-bold text-base text-gray-800 dark:text-white w-full truncate">
-                                {{ $receiver?->wirechat_name }} @if ($conversation->isSelfConversation())
-                                    ({{ __('wirechat::chat.labels.you') }})
-                                @endif
-                            </h6>
+                            @php $gzSeen = $conversation->isSelfConversation() ? 'Pesan untuk diri sendiri' : (\App\Support\Contacts::lastSeen($receiver) ?? ''); @endphp
+                            <div class="min-w-0 flex-1">
+                                <p class="font-semibold text-[16px] leading-tight text-[var(--gz-text)] truncate">{{ $receiver?->wirechat_name }} @if ($conversation->isSelfConversation()) (Kamu) @endif</p>
+                                <p class="gz-sub" data-gz-sub data-conv="{{ $conversation->id }}" @unless ($conversation->isSelfConversation()) data-peer="{{ $receiver?->getKey() }}" @endunless data-idle="{{ $gzSeen }}">{{ $gzSeen }}</p>
+                            </div>
                         </div>
                     </x-wirechat::actions.show-chat-info>
                 @endif
@@ -74,7 +76,15 @@
             </div>
 
             {{-- Header Actions --}}
-            <div class="flex gap-2 items-center ml-auto col-span-1">
+            <div class="flex shrink-0 gap-0.5 items-center ml-auto">
+                @if (! $conversation->isGroup() && ! $conversation->isSelfConversation() && $receiver)
+                    <button type="button" class="gz-icon-btn max-[359px]:hidden" data-gz-call="video" data-conv="{{ $conversation->id }}" data-name="{{ $receiver->name }}" data-avatar="{{ $receiver->getAvatarUrl() }}" data-initials="{{ $receiver->initials() }}" aria-label="Panggilan video" title="Panggilan video">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="size-[22px]" aria-hidden="true"><rect x="2.75" y="6.25" width="13" height="11.5" rx="2.75"/><path d="m15.75 10.5 4.6-2.9a.6.6 0 0 1 .9.5v7.8a.6.6 0 0 1-.9.5l-4.6-2.9"/></svg>
+                    </button>
+                    <button type="button" class="gz-icon-btn" data-gz-call="voice" data-conv="{{ $conversation->id }}" data-name="{{ $receiver->name }}" data-avatar="{{ $receiver->getAvatarUrl() }}" data-initials="{{ $receiver->initials() }}" aria-label="Panggilan suara" title="Panggilan suara">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="size-[22px]" aria-hidden="true"><path d="M6.6 3.5h2.2l1.6 4.2-2 1.4a11.5 11.5 0 0 0 6.5 6.5l1.4-2 4.2 1.6v2.2a2.1 2.1 0 0 1-2.3 2.1A16.6 16.6 0 0 1 4.5 5.8a2.1 2.1 0 0 1 2.1-2.3Z"/></svg>
+                    </button>
+                @endif
                 <x-wirechat::dropdown align="right" width="48">
                     <x-slot name="trigger">
                         <button type="button" class="gz-icon-btn" aria-label="Menu obrolan" title="Menu obrolan">
