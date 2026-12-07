@@ -3,8 +3,9 @@
 namespace Tests\Feature\Auth;
 
 use App\Models\User;
-use App\Notifications\ResetPassword;
+use App\Notifications\AuthCode;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
@@ -12,62 +13,69 @@ class PasswordResetTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_reset_password_link_screen_can_be_rendered(): void
+    public function test_forgot_password_screen_can_be_rendered(): void
     {
-        $response = $this->get('/forgot-password');
-
-        $response->assertStatus(200);
+        $this->get('/forgot-password')->assertOk()->assertSee('Kirim kode');
     }
 
-    public function test_reset_password_link_can_be_requested(): void
+    public function test_a_reset_code_is_emailed(): void
+    {
+        Notification::fake();
+        $user = User::factory()->create();
+
+        $this->post('/forgot-password', ['email' => $user->email])->assertRedirect(route('password.code'));
+
+        Notification::assertSentTo($user, AuthCode::class, fn (AuthCode $n) => $n->purpose === 'reset');
+    }
+
+    public function test_unknown_emails_get_the_same_answer(): void
     {
         Notification::fake();
 
-        $user = User::factory()->create();
+        $this->post('/forgot-password', ['email' => 'nobody@example.com'])->assertRedirect(route('password.code'));
+        $this->get('/forgot-password/code')->assertOk();
 
-        $this->post('/forgot-password', ['email' => $user->email]);
-
-        Notification::assertSentTo($user, ResetPassword::class);
+        Notification::assertNothingSent();
     }
 
-    public function test_reset_password_screen_can_be_rendered(): void
+    public function test_password_can_be_reset_with_the_code_and_login_still_needs_a_code(): void
     {
         Notification::fake();
-
         $user = User::factory()->create();
-
         $this->post('/forgot-password', ['email' => $user->email]);
 
-        Notification::assertSentTo($user, ResetPassword::class, function ($notification) {
-            $response = $this->get('/reset-password/'.$notification->token);
-
-            $response->assertStatus(200);
+        $code = null;
+        Notification::assertSentTo($user, AuthCode::class, function (AuthCode $n) use (&$code) {
+            $code = $n->code;
 
             return true;
         });
+
+        $this->post('/forgot-password/code', [
+            'code' => $code,
+            'password' => 'kata-sandi-baru',
+            'password_confirmation' => 'kata-sandi-baru',
+        ])->assertSessionHasNoErrors()->assertRedirect(route('login'));
+
+        $this->assertTrue(Hash::check('kata-sandi-baru', $user->fresh()->password));
+        $this->assertGuest();
+
+        $this->post('/login', ['email' => $user->email, 'password' => 'kata-sandi-baru'])->assertRedirect(route('login.code'));
+        $this->assertGuest();
     }
 
-    public function test_password_can_be_reset_with_valid_token(): void
+    public function test_a_wrong_reset_code_keeps_the_old_password(): void
     {
         Notification::fake();
-
         $user = User::factory()->create();
-
         $this->post('/forgot-password', ['email' => $user->email]);
 
-        Notification::assertSentTo($user, ResetPassword::class, function ($notification) use ($user) {
-            $response = $this->post('/reset-password', [
-                'token' => $notification->token,
-                'email' => $user->email,
-                'password' => 'password',
-                'password_confirmation' => 'password',
-            ]);
+        $this->post('/forgot-password/code', [
+            'code' => '000001',
+            'password' => 'kata-sandi-baru',
+            'password_confirmation' => 'kata-sandi-baru',
+        ])->assertSessionHasErrors('code');
 
-            $response
-                ->assertSessionHasNoErrors()
-                ->assertRedirect(route('login'));
-
-            return true;
-        });
+        $this->assertTrue(Hash::check('password', $user->fresh()->password));
     }
 }

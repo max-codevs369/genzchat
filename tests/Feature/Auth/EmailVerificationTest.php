@@ -3,55 +3,51 @@
 namespace Tests\Feature\Auth;
 
 use App\Models\User;
-use Illuminate\Auth\Events\Verified;
+use App\Notifications\AuthCode;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Event;
-use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 class EmailVerificationTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_email_verification_screen_can_be_rendered(): void
+    public function test_the_verification_screen_sends_a_code(): void
     {
+        Notification::fake();
         $user = User::factory()->unverified()->create();
 
-        $response = $this->actingAs($user)->get('/verify-email');
+        $this->actingAs($user)->get('/verify-email')->assertOk()->assertSee('Verifikasi email dulu');
 
-        $response->assertStatus(200);
+        Notification::assertSentTo($user, AuthCode::class, fn (AuthCode $n) => $n->purpose === 'verify');
     }
 
-    public function test_email_can_be_verified(): void
+    public function test_email_can_be_verified_with_the_code(): void
     {
+        Notification::fake();
         $user = User::factory()->unverified()->create();
+        $this->actingAs($user)->get('/verify-email');
 
-        Event::fake();
+        $code = null;
+        Notification::assertSentTo($user, AuthCode::class, function (AuthCode $n) use (&$code) {
+            $code = $n->code;
 
-        $verificationUrl = URL::temporarySignedRoute(
-            'verification.verify',
-            now()->addMinutes(60),
-            ['id' => $user->id, 'hash' => sha1($user->email)]
-        );
+            return true;
+        });
 
-        $response = $this->actingAs($user)->get($verificationUrl);
+        $this->actingAs($user)->post('/verify-email', ['code' => $code])
+            ->assertRedirect(route('wirechat.chats.chats', absolute: false));
 
-        Event::assertDispatched(Verified::class);
         $this->assertTrue($user->fresh()->hasVerifiedEmail());
-        $response->assertRedirect(route('wirechat.chats.chats', absolute: false).'?verified=1');
     }
 
-    public function test_email_is_not_verified_with_invalid_hash(): void
+    public function test_email_is_not_verified_with_a_wrong_code(): void
     {
+        Notification::fake();
         $user = User::factory()->unverified()->create();
+        $this->actingAs($user)->get('/verify-email');
 
-        $verificationUrl = URL::temporarySignedRoute(
-            'verification.verify',
-            now()->addMinutes(60),
-            ['id' => $user->id, 'hash' => sha1('wrong-email')]
-        );
-
-        $this->actingAs($user)->get($verificationUrl);
+        $this->actingAs($user)->post('/verify-email', ['code' => '12345'])->assertSessionHasErrors('code');
 
         $this->assertFalse($user->fresh()->hasVerifiedEmail());
     }

@@ -284,7 +284,10 @@
                     data-message-id="{{ $message->id }}"
                     id="message-{{ $message->id }}"
                     wire:key="msg-{{ $message->id }}"
-                    @if ($canReply && !$revoked) data-gz-swipe="{{ encrypt($message->id) }}" @endif
+                    data-gz-id="{{ encrypt($message->id) }}"
+                    @if ($canReply && !$revoked) data-gz-swipe="1" @endif
+                    @if ($canEveryone) data-gz-everyone="1" @endif
+                    @if ($message->body && !$revoked) data-gz-copy="{{ $message->body }}" @endif
                 >
                     <span class="gz-swipe-icon" aria-hidden="true">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
@@ -301,34 +304,13 @@
                     <div class="gz-row-body group">
                         <div class="gz-actions">
                             @if ($canReply && !$revoked)
-                                <button type="button" wire:click="setReply('{{ encrypt($message->id) }}')" class="gz-action-btn" aria-label="Balas">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+                                <button type="button" data-gz-reply class="gz-action-btn" aria-label="Balas">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
                                 </button>
                             @endif
-                            <x-wirechat::dropdown class="w-44" align="{{ $belongsToAuth ? 'right' : 'left' }}" width="48">
-                                <x-slot name="trigger">
-                                    <button type="button" class="gz-action-btn" aria-label="Opsi pesan">
-                                        <svg viewBox="0 0 24 24" fill="currentColor" class="size-4"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
-                                    </button>
-                                </x-slot>
-                                <x-slot name="content">
-                                    @if ($canReply && !$revoked)
-                                        <button wire:click="setReply('{{ encrypt($message->id) }}')" class="w-full text-start">
-                                            <x-wirechat::dropdown-link>Balas</x-wirechat::dropdown-link>
-                                        </button>
-                                    @endif
-                                    @if ($message->body && !$revoked)
-                                        <button type="button" x-on:click="navigator.clipboard?.writeText(@js($message->body)); $dispatch('gz-toast', 'Pesan disalin')" class="w-full text-start">
-                                            <x-wirechat::dropdown-link>Salin teks</x-wirechat::dropdown-link>
-                                        </button>
-                                    @endif
-                                    @if ($this->panel()->hasDeleteMessageActions())
-                                        <button type="button" x-on:click="$dispatch('gz-delete', { id: @js(encrypt($message->id)), everyone: @js($canEveryone) })" class="w-full text-start">
-                                            <x-wirechat::dropdown-link><span class="text-red-600 dark:text-red-400">Hapus</span></x-wirechat::dropdown-link>
-                                        </button>
-                                    @endif
-                                </x-slot>
-                            </x-wirechat::dropdown>
+                            <button type="button" data-gz-menu class="gz-action-btn" aria-label="Opsi pesan" aria-haspopup="menu">
+                                <svg viewBox="0 0 24 24" fill="currentColor" class="size-4" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+                            </button>
                         </div>
 
                         <div class="gz-stack">
@@ -383,6 +365,25 @@
     @endif
 
 </main>
+
+<div x-data="gzMenu" x-cloak @gz-menu.window="open($event.detail)" @keydown.escape.window="close()" @resize.window="close()">
+    <div x-show="shown" class="fixed inset-0 z-[55]" @click="close()" @contextmenu.prevent="close()"></div>
+    <div x-show="shown" x-ref="menu" role="menu" aria-label="Opsi pesan" :style="`left:${x}px;top:${y}px`"
+        x-transition:enter="transition ease-out duration-100" x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100"
+        class="gz-menu">
+        <button type="button" role="menuitem" x-show="item.reply" @click="reply()" class="gz-menu-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Balas
+        </button>
+        <button type="button" role="menuitem" x-show="item.copy" @click="copy()" class="gz-menu-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8.5" y="8.5" width="12" height="12" rx="2.5"/><path d="M15.5 8.5V6a2.5 2.5 0 0 0-2.5-2.5H6A2.5 2.5 0 0 0 3.5 6v7A2.5 2.5 0 0 0 6 15.5h2.5"/></svg>Salin teks
+        </button>
+        @if ($this->panel()->hasDeleteMessageActions())
+            <button type="button" role="menuitem" @click="remove()" class="gz-menu-item text-red-600 dark:text-red-400">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5.5 7l1 12a2 2 0 0 0 2 1.8h7a2 2 0 0 0 2-1.8l1-12M9 7V4.5h6V7"/></svg>Hapus
+            </button>
+        @endif
+    </div>
+</div>
 
 <div x-data="{ open: false, id: null, everyone: false }" x-cloak
     @gz-delete.window="id = $event.detail.id; everyone = $event.detail.everyone; open = true"

@@ -24,11 +24,9 @@ class AuthenticatedSessionController extends Controller
      */
     public function store(LoginRequest $request): RedirectResponse
     {
-        $request->authenticate();
+        $user = $request->authenticate();
 
-        $request->session()->regenerate();
-
-        return redirect()->intended(route('wirechat.chats.chats', absolute: false));
+        return LoginCodeController::start($request, $user, $request->boolean('remember'));
     }
 
     /**

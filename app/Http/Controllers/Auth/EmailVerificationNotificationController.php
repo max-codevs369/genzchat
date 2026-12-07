@@ -17,8 +17,8 @@ class EmailVerificationNotificationController extends Controller
             return redirect()->intended(route('wirechat.chats.chats', absolute: false));
         }
 
-        $request->user()->sendEmailVerificationNotification();
+        $sent = \App\Support\OneTimeCode::issueIfDue($request->user(), 'verify');
 
-        return back()->with('status', 'verification-link-sent');
+        return back()->with('status', $sent ? 'Kode baru sudah dikirim.' : 'Tunggu sebentar sebelum minta kode lagi.');
     }
 }

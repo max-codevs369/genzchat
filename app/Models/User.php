@@ -3,7 +3,7 @@
 namespace App\Models;
 
 
-use App\Notifications\ResetPassword;
+use App\Support\OneTimeCode;
 use Illuminate\Auth\MustVerifyEmail;
 use Illuminate\Contracts\Auth\MustVerifyEmail as MustVerifyEmailContract;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -55,9 +55,9 @@ class User extends Authenticatable implements MustVerifyEmailContract, WirechatU
         ];
     }
 
-    public function sendPasswordResetNotification($token)
+    public function sendEmailVerificationNotification(): void
     {
-        $this->notify(new ResetPassword($token));
+        OneTimeCode::issueIfDue($this, 'verify');
     }
 
     public function canAccessWirechatPanel(Panel $panel): bool

@@ -14,8 +14,17 @@ class EmailVerificationPromptController extends Controller
      */
     public function __invoke(Request $request): RedirectResponse|View
     {
-        return $request->user()->hasVerifiedEmail()
-                    ? redirect()->intended(route('wirechat.chats.chats', absolute: false))
-                    : view('auth.verify-email');
+        $user = $request->user();
+
+        if ($user->hasVerifiedEmail()) {
+            return redirect()->intended(route('wirechat.chats.chats', absolute: false));
+        }
+
+        \App\Support\OneTimeCode::issueIfDue($user, 'verify');
+
+        return view('auth.verify-email', [
+            'email' => \App\Support\OneTimeCode::mask($user->email),
+            'wait' => \App\Support\OneTimeCode::secondsUntilResend($user, 'verify'),
+        ]);
     }
 }

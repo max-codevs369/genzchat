@@ -50,3 +50,26 @@ document.querySelectorAll('form[data-busy]').forEach((form) => {
         submit.textContent = form.dataset.busy;
     });
 });
+
+document.querySelectorAll('[data-code-input]').forEach((input) => {
+    const form = input.form;
+    input.addEventListener('input', () => {
+        const digits = input.value.replace(/\D/g, '').slice(0, 6);
+        if (digits !== input.value) input.value = digits;
+        if (digits.length === 6 && form?.hasAttribute('data-code-form') && !form.dataset.sent) {
+            form.dataset.sent = '1';
+            form.requestSubmit();
+        }
+    });
+});
+
+document.querySelectorAll('[data-resend]').forEach((button) => {
+    let left = Number(button.dataset.resend) || 0;
+    const label = button.textContent;
+    const tick = () => {
+        button.disabled = left > 0;
+        button.textContent = left > 0 ? `${label} (${left} dtk)` : label;
+        if (left-- > 0) setTimeout(tick, 1000);
+    };
+    tick();
+});

@@ -34,6 +34,10 @@ return [
             'driver' => 'sync',
         ],
 
+        'deferred' => [
+            'driver' => 'deferred',
+        ],
+
         'database' => [
             'driver' => 'database',
             'connection' => env('DB_QUEUE_CONNECTION'),

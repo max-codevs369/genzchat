@@ -31,12 +31,7 @@
             @if ($createChatAction)
             <x-wirechat::actions.new-chat widget="{{$this->isWidget()}}" panel="{{$this->panel}}" >
                 <button id="open-new-chat-modal-button" type="button" class="gz-icon-btn" aria-label="Obrolan baru" title="Obrolan baru">
-                    <x-wirechat::icon
-                        :icon="$this->panel()->createChatActionIcon()"
-                        default="wirechat::icons.messages-plus"
-                        class="size-5"
-                        :icon-attributes="$this->panel()->createChatActionIconAttributes()"
-                    />
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="size-[22px]" aria-hidden="true"><path d="M12 20.5a8.5 8.5 0 1 0-7.4-4.3L3.5 20.5l4.4-1.1a8.5 8.5 0 0 0 4.1 1.1Z"/><path d="M12 8.5v7M8.5 12h7"/></svg>
                 </button>
             </x-wirechat::actions.new-chat>
             @endif
@@ -46,7 +41,7 @@
                 @if ($me->getAvatarUrl())
                     <img src="{{ $me->getAvatarUrl() }}" alt="" width="34" height="34" class="size-[34px] rounded-full object-cover">
                 @else
-                    <span class="gz-initials size-[34px] text-xs">{{ $initials }}</span>
+                    <span class="gz-initials size-[34px] text-xs" aria-hidden="true">{{ $initials }}</span>
                 @endif
             </button>
         </div>
@@ -61,8 +56,10 @@
         <livewire:edit-profile />
     </div>
 
-    <div x-data="gzNotif" x-cloak x-show="state === 'off' && !dismissed" x-transition.opacity
-        class="mt-2 flex items-start gap-3 rounded-2xl bg-[#3390ec]/[.08] p-3 dark:bg-[#3390ec]/[.12]">
+    <div x-data="gzNotif" x-cloak x-show="state === 'off' && !dismissed" role="region" aria-label="Notifikasi"
+        x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 translate-y-3" x-transition:enter-end="opacity-100 translate-y-0"
+        x-transition:leave="transition ease-in duration-150" x-transition:leave-end="opacity-0 translate-y-3"
+        class="gz-notif-card">
         <span class="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-[var(--wc-brand-primary)] text-white" aria-hidden="true">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-4"><path fill-rule="evenodd" d="M10 2a6 6 0 0 0-6 6c0 1.887-.454 3.665-1.257 5.234a.75.75 0 0 0 .515 1.076 32.91 32.91 0 0 0 3.256.508 3.5 3.5 0 0 0 6.972 0 32.903 32.903 0 0 0 3.256-.508.75.75 0 0 0 .515-1.076A11.448 11.448 0 0 1 16 8a6 6 0 0 0-6-6Zm0 14.5a2 2 0 0 1-1.95-1.557 33.54 33.54 0 0 0 3.9 0A2 2 0 0 1 10 16.5Z" clip-rule="evenodd"/></svg>
         </span>

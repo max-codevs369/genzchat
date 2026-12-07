@@ -137,19 +137,37 @@ function initSwipe() {
 
     let pressTimer;
 
+    document.addEventListener('click', (e) => {
+        const button = e.target.closest('[data-gz-reply], [data-gz-menu]');
+        const row = button?.closest('[data-gz-id]');
+        if (!row) return;
+        if (button.hasAttribute('data-gz-reply')) {
+            component(row)?.setReply(row.dataset.gzId);
+            return;
+        }
+        const rect = button.getBoundingClientRect();
+        openMenu(row, rect.left + rect.width / 2, rect.bottom + 4);
+    });
+
+    document.addEventListener('contextmenu', (e) => {
+        const row = e.target.closest('[data-gz-id]');
+        if (!row || e.target.closest('a, audio, video, input, textarea')) return;
+        e.preventDefault();
+        openMenu(row, e.clientX, e.clientY);
+    });
+
     document.addEventListener('pointerdown', (e) => {
-        document.querySelectorAll('.gz-row.is-menu').forEach((open) => {
-            if (!open.contains(e.target)) open.classList.remove('is-menu');
-        });
         if (e.pointerType === 'mouse' || e.button > 0) return;
-        const row = e.target.closest('[data-gz-swipe]');
+        const row = e.target.closest('[data-gz-id]');
         if (!row || e.target.closest('button, a, audio, video, input, textarea, [role="slider"]')) return;
-        drag = { row, id: e.pointerId, x: e.clientX, y: e.clientY, lock: null, ready: false };
+        drag = { row, id: e.pointerId, x: e.clientX, y: e.clientY, lock: null, ready: false, swipe: row.hasAttribute('data-gz-swipe') };
         clearTimeout(pressTimer);
         pressTimer = setTimeout(() => {
             if (!drag || drag.row !== row || drag.lock) return;
-            row.classList.add('is-menu');
+            const { x, y } = drag;
+            drag = null;
             navigator.vibrate?.(18);
+            openMenu(row, x, y);
         }, 480);
     }, { passive: true });
 
@@ -159,7 +177,7 @@ function initSwipe() {
         const dy = e.clientY - drag.y;
         if (drag.lock === null) {
             if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
-            drag.lock = dx > 0 && Math.abs(dx) > Math.abs(dy) * 1.4 ? 'x' : 'y';
+            drag.lock = drag.swipe && dx > 0 && Math.abs(dx) > Math.abs(dy) * 1.4 ? 'x' : 'y';
             clearTimeout(pressTimer);
             if (drag.lock === 'x') drag.row.classList.add('is-swiping');
         }
@@ -181,10 +199,65 @@ function initSwipe() {
         drag = null;
         row.classList.remove('is-swiping', 'is-ready');
         row.style.setProperty('--swipe', '0px');
-        if (ready) component(row)?.setReply(row.dataset.gzSwipe);
+        if (ready) component(row)?.setReply(row.dataset.gzId);
     };
     document.addEventListener('pointerup', end);
     document.addEventListener('pointercancel', end);
+}
+
+function openMenu(row, x, y) {
+    window.dispatchEvent(new CustomEvent('gz-menu', {
+        detail: {
+            x,
+            y,
+            id: row.dataset.gzId,
+            reply: row.hasAttribute('data-gz-swipe'),
+            copy: row.dataset.gzCopy ?? '',
+            everyone: row.hasAttribute('data-gz-everyone'),
+            wire: component(row)?.id,
+        },
+    }));
+}
+
+function menu() {
+    return {
+        shown: false,
+        x: 0,
+        y: 0,
+        item: { reply: false, copy: '', everyone: false },
+        open(detail) {
+            this.item = detail;
+            this.shown = true;
+            this.x = detail.x;
+            this.y = detail.y;
+            this.$nextTick(() => {
+                const box = this.$refs.menu.getBoundingClientRect();
+                this.x = Math.max(8, Math.min(detail.x - box.width / 2, window.innerWidth - box.width - 8));
+                this.y = detail.y + box.height > window.innerHeight - 8 ? Math.max(8, detail.y - box.height - 8) : detail.y;
+                this.$refs.menu.querySelector('button:not([style*="display: none"])')?.focus({ preventScroll: true });
+            });
+        },
+        close() {
+            this.shown = false;
+        },
+        reply() {
+            this.close();
+            window.Livewire.find(this.item.wire)?.setReply(this.item.id);
+        },
+        async copy() {
+            this.close();
+            try {
+                await navigator.clipboard.writeText(this.item.copy);
+                toast('Pesan disalin');
+            } catch {
+                toast('Gagal menyalin pesan');
+            }
+        },
+        remove() {
+            this.close();
+            window.dispatchEvent(new CustomEvent('gz-delete', { detail: { id: this.item.id, everyone: this.item.everyone } }));
+        },
+    };
 }
 
 function recorder() {
@@ -413,6 +486,7 @@ function voice(duration) {
 export function registerChat(Alpine) {
     Alpine.data('gzRecorder', recorder);
     Alpine.data('gzVoice', voice);
+    Alpine.data('gzMenu', menu);
 }
 
 export function initChat() {

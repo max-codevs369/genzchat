@@ -81,6 +81,11 @@
         @apply w-full rounded-xl border border-[#dfe1e5] bg-white px-4 py-3 text-[15px] text-[#0f1419] placeholder-[#9aa3ab] transition focus:border-[#3390ec] focus:outline-none focus:ring-0 dark:border-[#2f3d4c] dark:bg-[#17212b] dark:text-white dark:placeholder-[#6d7883];
     }
 
+    .gz-code {
+        @apply block w-full rounded-2xl border border-[#dfe1e5] bg-white py-3.5 text-center text-[28px] font-semibold tabular-nums tracking-[0.5em] text-[#0f1419] placeholder-[#c4cbd2] transition focus:border-[#3390ec] focus:outline-none focus:ring-4 focus:ring-[#3390ec]/15 dark:border-[#2f3d4c] dark:bg-[#17212b] dark:text-white dark:placeholder-[#3a4a5a];
+        padding-inline-start: 0.5em;
+    }
+
     .gz-field:focus {
         box-shadow: inset 0 0 0 1px #3390ec;
     }
@@ -121,7 +126,7 @@
     --swipe: 0px;
 }
 
-.relative:has(> main.gz-thread) {
+.gz-chat-wall {
     background-image: var(--gz-doodles), var(--gz-wall);
     background-size: 420px 420px, cover;
 }
@@ -201,10 +206,6 @@
     .gz-actions:focus-within {
         opacity: 1;
     }
-}
-
-.gz-row.is-menu .gz-actions {
-    opacity: 1;
 }
 
 .gz-action-btn {
@@ -455,6 +456,11 @@
     animation: gz-flash 1.4s ease-out;
 }
 
+.gz-notif-card {
+    @apply fixed inset-x-3 z-40 flex items-start gap-3 rounded-2xl bg-white p-3 shadow-[0_8px_28px_rgba(16,35,47,0.2)] ring-1 ring-black/5 dark:bg-[#202b36] dark:ring-white/10 md:left-3 md:right-auto md:w-[336px] lg:w-[376px] xl:w-[476px];
+    bottom: calc(0.75rem + env(safe-area-inset-bottom));
+}
+
 .gz-composer {
     background: transparent;
     padding-bottom: env(safe-area-inset-bottom);
@@ -473,14 +479,25 @@
     background: var(--gz-panel);
 }
 
-.gz-pill > div,
-.gz-pill > button,
+.gz-pill-emoji,
 .gz-pill-attach {
-    @apply flex shrink-0 items-center self-end py-1;
+    @apply flex h-12 shrink-0 items-center justify-center self-end;
+}
+
+.gz-pill .gz-pill-sticker {
+    @apply my-1 self-end;
 }
 
 .gz-pill .gz-icon-btn {
-    @apply size-10;
+    @apply grid size-10 place-items-center;
+}
+
+.gz-pill .gz-icon-btn > svg {
+    @apply size-6 shrink-0;
+}
+
+.gz-pill-attach .gz-icon-btn > svg {
+    @apply size-[26px];
 }
 
 .gz-pill-input {
@@ -597,6 +614,26 @@
     color: var(--gz-muted);
 }
 
+.gz-emoji-panel {
+    @apply mx-1.5 mt-1.5 flex h-[min(22rem,45dvh)] self-stretch overflow-hidden rounded-3xl shadow-[0_1px_3px_rgba(16,35,47,0.18)] sm:mx-3;
+    background: var(--gz-panel);
+}
+
+.gz-emoji-panel emoji-picker {
+    --background: transparent;
+    --border-size: 0;
+    --num-columns: 8;
+    --emoji-size: 1.6rem;
+    --emoji-padding: 0.4rem;
+    height: 100%;
+}
+
+@media (min-width: 768px) {
+    .gz-emoji-panel emoji-picker {
+        --num-columns: 12;
+    }
+}
+
 .gz-sticker-panel {
     @apply mx-1.5 mt-1.5 max-h-[min(20rem,45dvh)] overflow-y-auto overscroll-contain rounded-3xl px-2 pb-2 pt-1.5 shadow-[0_1px_3px_rgba(16,35,47,0.18)] sm:mx-3;
     width: auto;
@@ -624,6 +661,27 @@
 .gz-revoked .gz-text {
     @apply italic;
     color: var(--gz-muted);
+}
+
+.is-out .gz-revoked .gz-text {
+    color: var(--gz-meta-out);
+}
+
+.gz-menu {
+    @apply fixed z-[56] min-w-48 origin-top rounded-2xl py-1.5 shadow-[0_10px_32px_rgba(16,35,47,0.22)] ring-1 ring-black/5 dark:ring-white/10;
+    background: var(--gz-panel);
+}
+
+.gz-menu-item {
+    @apply flex w-full items-center gap-3 px-4 py-2.5 text-start text-[15px] transition hover:bg-black/5 focus:bg-black/5 focus:outline-none dark:hover:bg-white/5 dark:focus:bg-white/5;
+}
+
+.gz-menu-item:not(.text-red-600) {
+    color: var(--gz-text);
+}
+
+.gz-menu-item > svg {
+    @apply size-5 shrink-0 opacity-80;
 }
 
 .gz-revoked .gz-text > svg {

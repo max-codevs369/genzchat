@@ -1,10 +1,8 @@
 <x-guest-layout title="Masuk">
     <h1 class="text-center text-2xl font-semibold">Masuk</h1>
-    <p class="mt-1.5 text-center text-[15px] text-[#6d7883] dark:text-[#8596a8]">Pakai email dan kata sandi yang kamu daftarkan.</p>
+    <p class="mt-1.5 text-center text-[15px] text-[#6d7883] dark:text-[#8596a8]">Pakai email dan kata sandi yang kamu daftarkan. Setelah itu kami kirim kode ke emailmu.</p>
 
-    @if (session('status'))
-        <p class="mt-6 rounded-xl bg-emerald-500/10 px-4 py-3 text-sm font-medium text-emerald-700 dark:text-emerald-400" role="status">{{ session('status') }}</p>
-    @endif
+    <x-gz.status />
 
     <form method="POST" action="{{ route('login') }}" class="mt-7 space-y-4" data-busy="Masuk…">
         @csrf
