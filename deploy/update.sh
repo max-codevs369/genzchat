@@ -74,6 +74,10 @@ as_app composer install --no-dev --no-interaction --prefer-dist --optimize-autol
 as_app php artisan storage:link --force
 as_app php artisan migrate --force
 as_app php artisan optimize
+if ! as_app php artisan channel:list | grep -q 'chats.conversation'; then
+  echo "Kanal realtime WireChat tidak terdaftar, pesan tidak akan muncul tanpa refresh."
+  exit 1
+fi
 
 install -m 644 "$CFG/php-fpm-pool.conf" "/etc/php/$PHPV/fpm/pool.d/genzchat.conf"
 "php-fpm$PHPV" -t

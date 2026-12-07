@@ -9,3 +9,5 @@ Broadcast::channel('App.Models.User.{id}', function ($user, $id) {
 });
 
 Broadcast::channel('online', fn ($user) => ['id' => $user->id]);
+
+require base_path('vendor/wirechat/wirechat/routes/channels.php');
