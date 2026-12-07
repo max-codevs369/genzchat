@@ -47,7 +47,7 @@ $unreadIndicatorType = $this->panel()->getUnreadIndicatorType();
     data-show-unread-status="{{ $showUnreadStatus ? '1' : '0' }}"
 
     id="conversation-{{ $conversation->id }}"
-        wire:key="conversation-em-{{ $conversation->id }}-{{ $lastMessage?->id ?? 'none' }}-{{ $unreadIndicatorKey }}"
+        wire:key="conversation-em-{{ $conversation->id }}"
         x-on:chat-opened.window="handleChatOpened($event)"
         x-on:chat-closed.window="handleChatClosed($event)">
         <a @if ($widget) tabindex="0"
@@ -64,7 +64,7 @@ $unreadIndicatorType = $this->panel()->getUnreadIndicatorType();
 
             <div class="shrink-0">
 <span class="relative shrink-0" @if ($receiver && $conversation->isPrivate()) data-gz-online="{{ $receiver->getKey() }}" @endif>
-                                <x-wirechat::avatar key="chat-list-conversation-{{$key}}" wire:key="chatslist-key-{{$key}}" disappearing="{{ $conversation->hasDisappearingTurnedOn() }}"
+                                <x-wirechat::avatar key="chat-list-conversation-{{ $conversation->id }}" wire:key="chatslist-avatar-{{ $conversation->id }}" disappearing="{{ $conversation->hasDisappearingTurnedOn() }}"
                     group="{{ $conversation->isGroup() }}"
                     :src="$group ? $group?->cover_url : $receiver?->wirechat_avatar_url ?? null" class="w-12 h-12" />
                 </span>
