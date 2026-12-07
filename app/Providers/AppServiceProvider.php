@@ -45,7 +45,11 @@ class AppServiceProvider extends ServiceProvider
             }
         });
 
-        $this->app->booted(fn () => Livewire::component('wirechat.chat', Chat::class));
+        $this->app->booted(function () {
+            Livewire::component('wirechat.chat', Chat::class);
+            Livewire::component('wirechat.chats', \App\Livewire\Chats::class);
+            Livewire::component('wirechat.chat.group.members', \App\Livewire\GroupMembers::class);
+        });
 
         VerifyEmail::toMailUsing(function ($notifiable, $url) {
             return (new MailMessage)

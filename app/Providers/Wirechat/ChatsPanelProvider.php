@@ -2,6 +2,8 @@
 
 namespace App\Providers\Wirechat;
 
+use App\Models\User;
+use App\Support\Search;
 use Wirechat\Wirechat\Panel;
 use Wirechat\Wirechat\PanelProvider;
 use Wirechat\Wirechat\Support\Enums\UnreadIndicatorType;
@@ -24,6 +26,7 @@ class ChatsPanelProvider extends PanelProvider
             ])
             ->heading('Chat')
             ->chatsSearch()
+            ->searchUsersUsing(fn (string $needle) => Search::anyField(User::query(), ['name'], $needle)->whereNotNull('email_verified_at')->orderBy('name')->limit(20)->get())
             ->unreadIndicator(type: UnreadIndicatorType::Count)
             ->attachments()
             ->fileAttachments()

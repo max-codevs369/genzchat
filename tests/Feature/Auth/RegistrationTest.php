@@ -45,4 +45,26 @@ class RegistrationTest extends TestCase
         $this->assertAuthenticatedAs($user);
         $this->assertTrue($user->fresh()->hasVerifiedEmail());
     }
+
+    public function test_email_letter_case_does_not_matter(): void
+    {
+        $this->post('/register', [
+            'name' => '  Citra Lestari ',
+            'email' => ' Citra.Lestari@Example.TEST ',
+            'password' => 'password-yang-panjang',
+            'password_confirmation' => 'password-yang-panjang',
+        ])->assertRedirect(route('login.code'));
+
+        $this->assertDatabaseHas('users', ['name' => 'Citra Lestari', 'email' => 'citra.lestari@example.test']);
+
+        auth()->logout();
+        $this->post('/register', [
+            'name' => 'Citra Lagi',
+            'email' => 'CITRA.LESTARI@example.test',
+            'password' => 'password-yang-panjang',
+            'password_confirmation' => 'password-yang-panjang',
+        ])->assertSessionHasErrors('email');
+
+        $this->assertSame(1, \App\Models\User::count());
+    }
 }

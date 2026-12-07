@@ -52,6 +52,12 @@ if [ -f "$CFG/secrets.env" ]; then
   shred -u "$CFG/secrets.env" 2>/dev/null || rm -f "$CFG/secrets.env"
 fi
 
+SENDER="$(grep -E '^MAIL_USERNAME=' "$APP/env" | tail -n1 | cut -d= -f2- | tr -d '"' || true)"
+if [ -n "$SENDER" ]; then
+  set_env MAIL_FROM_ADDRESS "$SENDER"
+fi
+set_env MAIL_FROM_NAME '"GenZ Chat"'
+
 chown genzchat:genzchat "$APP/env"
 chmod 600 "$APP/env"
 
