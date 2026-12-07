@@ -20,6 +20,11 @@ class AuthCode extends Notification implements ShouldQueue
         return ['mail'];
     }
 
+    public function viaQueues(): array
+    {
+        return ['mail' => 'high'];
+    }
+
     public function toMail(object $notifiable): MailMessage
     {
         [$subject, $intro, $ignore] = match ($this->purpose) {
