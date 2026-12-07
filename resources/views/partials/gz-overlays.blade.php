@@ -1,4 +1,4 @@
-<div x-data="gzStatusViewer" x-cloak @gz-status-open.window="start($event.detail)" @keydown.escape.window="shown && (viewersOpen ? viewersOpen = false : close())"
+<div x-data="gzStatusViewer" x-cloak @gz-status-open.window="start($event.detail)" @gz-status-removed.window="removed($event.detail.id)" @keydown.escape.window="shown && (viewersOpen ? viewersOpen = false : close())"
     @keydown.arrow-right.window="shown && next()" @keydown.arrow-left.window="shown && prev()">
     <div x-show="shown" x-transition.opacity.duration.150ms class="gz-story" role="dialog" aria-modal="true" aria-label="Status" x-trap="shown">
         <template x-if="item">

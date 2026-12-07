@@ -11,7 +11,7 @@ async function api(url, options = {}) {
         headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrf(), ...(options.headers || {}) },
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw Object.assign(new Error(data.message || 'Gagal'), { data });
+    if (!res.ok) throw Object.assign(new Error(data.message || 'Gagal'), { data, status: res.status });
     return data;
 }
 
@@ -30,6 +30,25 @@ const store = {
             const data = await api('/status/feed');
             Object.assign(this, data, { loaded: true });
         } catch {}
+    },
+    drop(id) {
+        id = Number(id);
+        const strip = (group) => {
+            if (!group || !group.items.some((x) => Number(x.id) === id)) return group;
+            group.items = group.items.filter((x) => Number(x.id) !== id);
+            group.unseen = group.items.filter((x) => !x.seen).length;
+            group.allSeen = group.unseen === 0;
+            if (group.items.length) group.last = group.items[group.items.length - 1].at;
+            return group.items.length ? group : null;
+        };
+        this.mine = strip(this.mine);
+        this.others = this.others.map(strip).filter(Boolean);
+        window.dispatchEvent(new CustomEvent('gz-status-removed', { detail: { id } }));
+    },
+    prune() {
+        const now = Date.now();
+        const groups = [this.mine, ...this.others].filter(Boolean);
+        groups.flatMap((g) => g.items).filter((x) => x.expires && Date.parse(x.expires) <= now).forEach((x) => this.drop(x.id));
     },
     open(group, start = null) {
         window.dispatchEvent(new CustomEvent('gz-status-open', { detail: { group, start } }));
@@ -52,6 +71,7 @@ function viewer() {
         viewers: [],
         raf: null,
         last: 0,
+        current: null,
         get group() {
             return this.queue[this.g] || null;
         },
@@ -78,6 +98,7 @@ function viewer() {
             this.show();
         },
         show() {
+            this.current = this.item ? Number(this.item.id) : null;
             this.progress = 0;
             this.paused = false;
             this.ready = this.item?.type !== 'photo';
@@ -101,7 +122,42 @@ function viewer() {
             item.seen = true;
             this.group.unseen = Math.max(0, (this.group.unseen || 1) - 1);
             this.group.allSeen = this.group.unseen === 0;
-            api(`/status/${item.id}/view`, { method: 'POST' }).catch(() => {});
+            api(`/status/${item.id}/view`, { method: 'POST' }).catch((e) => {
+                if (e.status === 404 || e.status === 403) Alpine.store('gzStatus').drop(item.id);
+            });
+        },
+        removed(id) {
+            if (!this.shown) return;
+            id = Number(id);
+            const before = this.group;
+            const wasCurrent = this.current === id;
+            this.queue.forEach((g) => {
+                const at = g.items.findIndex((x) => Number(x.id) === id);
+                if (at >= 0) g.items.splice(at, 1);
+            });
+            this.queue = this.queue.filter((g) => g.items.length);
+            if (!this.queue.length) {
+                if (wasCurrent) toast('Status ini sudah dihapus');
+                return this.close();
+            }
+            if (!wasCurrent) {
+                const g = this.queue.findIndex((q) => q.items.some((x) => Number(x.id) === this.current));
+                if (g >= 0) {
+                    this.g = g;
+                    this.i = this.queue[g].items.findIndex((x) => Number(x.id) === this.current);
+                    return;
+                }
+            }
+            toast('Status ini sudah dihapus');
+            const keep = this.queue.indexOf(before);
+            if (keep >= 0) {
+                this.g = keep;
+                this.i = Math.min(this.i, before.items.length - 1);
+            } else {
+                this.g = Math.min(this.g, this.queue.length - 1);
+                this.i = 0;
+            }
+            this.show();
         },
         next() {
             if (this.i < this.group.items.length - 1) this.i++;
@@ -254,5 +310,23 @@ export function initStatus(channel) {
         clearTimeout(timer);
         timer = setTimeout(() => s.load(), 400);
     };
-    window.Echo.private(channel).listen('.gz.status', reload).listen('.gz.status-view', reload);
+    window.Echo.private(channel)
+        .listen('.gz.status', (event) => {
+            if (event.removed) s.drop(event.removed);
+            reload();
+        })
+        .listen('.gz.status-view', reload);
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState !== 'visible') return;
+        s.prune();
+        reload();
+    });
+    window.addEventListener('online', reload);
+    const connection = window.Echo.connector?.pusher?.connection;
+    let connectedBefore = connection?.state === 'connected';
+    connection?.bind('connected', () => {
+        if (connectedBefore) reload();
+        connectedBefore = true;
+    });
+    setInterval(() => s.prune(), 30000);
 }

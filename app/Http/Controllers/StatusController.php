@@ -35,6 +35,7 @@ class StatusController extends Controller
                 'bg' => $s->background,
                 'media' => $s->media_path ? route('status.media', $s) : null,
                 'at' => $s->created_at->toIso8601String(),
+                'expires' => $s->expires_at->toIso8601String(),
                 'time' => $this->when($s->created_at),
                 'seen' => isset($seen[$s->id]),
                 'views' => $user->id === $me->id ? (int) ($views[$s->id] ?? 0) : null,
@@ -84,11 +85,7 @@ class StatusController extends Controller
             'expires_at' => now()->addDay(),
         ]);
 
-        dispatch(function () use ($user) {
-            foreach (User::whereIn('id', Contacts::ids($user))->get() as $contact) {
-                broadcast(new UserSignal($contact, 'status', ['user' => $user->id]));
-            }
-        });
+        $this->announce($user, ['user' => $user->id]);
 
         return response()->json(['ok' => true, 'id' => $status->id]);
     }
@@ -127,7 +124,10 @@ class StatusController extends Controller
     public function destroy(Request $request, Status $status): JsonResponse
     {
         abort_unless($status->user_id === $request->user()->id, 403);
+        $id = $status->id;
         $status->delete();
+
+        $this->announce($request->user(), ['user' => $request->user()->id, 'removed' => $id]);
 
         return response()->json(['ok' => true]);
     }
@@ -138,6 +138,16 @@ class StatusController extends Controller
         abort_unless($status->media_path && Storage::disk('local')->exists($status->media_path), 404);
 
         return Storage::disk('local')->response($status->media_path, null, ['Cache-Control' => 'private, max-age=86400']);
+    }
+
+    private function announce(User $user, array $payload): void
+    {
+        dispatch(function () use ($user, $payload) {
+            $ids = Contacts::ids($user)->push($user->id)->unique();
+            foreach (User::whereIn('id', $ids)->get() as $person) {
+                broadcast(new UserSignal($person, 'status', $payload));
+            }
+        });
     }
 
     private function authorizeView(User $user, Status $status): void
