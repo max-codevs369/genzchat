@@ -15,19 +15,28 @@ use Wirechat\Wirechat\Jobs\NotifyParticipants;
 
 class CallController extends Controller
 {
-    public function ice(): JsonResponse
+    public function ice(Request $request): JsonResponse
     {
         $servers = [['urls' => ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302']]];
+        $ttl = max(600, (int) config('services.turn.ttl'));
 
         if ($url = config('services.turn.url')) {
+            $username = config('services.turn.username');
+            $credential = config('services.turn.credential');
+
+            if ($secret = config('services.turn.secret')) {
+                $username = (time() + $ttl).':'.$request->user()->id;
+                $credential = base64_encode(hash_hmac('sha1', $username, $secret, true));
+            }
+
             $servers[] = array_filter([
                 'urls' => array_map('trim', explode(',', $url)),
-                'username' => config('services.turn.username'),
-                'credential' => config('services.turn.credential'),
+                'username' => $username,
+                'credential' => $credential,
             ]);
         }
 
-        return response()->json(['iceServers' => $servers]);
+        return response()->json(['iceServers' => $servers, 'ttl' => $ttl])->header('Cache-Control', 'private, no-store');
     }
 
     public function store(Request $request): JsonResponse
@@ -150,7 +159,7 @@ class CallController extends Controller
             } catch (\Throwable $e) {
                 report($e);
             }
-        });
+        })->onQueue('high');
     }
 
     private function summary(Call $call, User $peer): array

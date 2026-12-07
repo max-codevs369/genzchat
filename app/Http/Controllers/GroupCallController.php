@@ -264,7 +264,7 @@ class GroupCallController extends Controller
             } catch (\Throwable $e) {
                 report($e);
             }
-        });
+        })->onQueue('high');
     }
 
     private function groupInfo(GroupCall $call): array

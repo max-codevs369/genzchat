@@ -20,6 +20,7 @@ class SendMessagePush implements ShouldQueue
 
     public function __construct(private int $messageId)
     {
+        $this->onQueue('messages');
     }
 
     public function handle(): void

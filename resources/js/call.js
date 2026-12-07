@@ -18,10 +18,19 @@ export async function api(url, body) {
 }
 
 let iceConfig = null;
+let iceUntil = 0;
 const els = {};
 
 export async function ice() {
-    if (!iceConfig) iceConfig = await api('/call/ice').catch(() => ({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] }));
+    if (!iceConfig || Date.now() > iceUntil) {
+        try {
+            const data = await api('/call/ice');
+            iceConfig = { iceServers: data.iceServers };
+            iceUntil = Date.now() + Math.max(300, (data.ttl || 3600) / 2) * 1000;
+        } catch {
+            if (!iceConfig) return { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
+        }
+    }
     return iceConfig;
 }
 
@@ -33,13 +42,25 @@ export function sdp(text) {
 export function gathered(pc) {
     if (pc.iceGatheringState === 'complete') return Promise.resolve();
     return new Promise((resolve) => {
+        let finished = false;
+        let grace = null;
         const done = () => {
+            if (finished) return;
+            finished = true;
+            clearTimeout(grace);
+            clearTimeout(limit);
             pc.removeEventListener('icegatheringstatechange', check);
+            pc.removeEventListener('icecandidate', found);
             resolve();
         };
         const check = () => pc.iceGatheringState === 'complete' && done();
+        const found = (e) => {
+            if (e.candidate?.type === 'relay' && !grace) grace = setTimeout(done, 250);
+        };
         pc.addEventListener('icegatheringstatechange', check);
-        setTimeout(done, 2500);
+        pc.addEventListener('icecandidate', found);
+        const limit = setTimeout(done, 5000);
+        if (/ typ relay/.test(pc.localDescription?.sdp || '')) grace = setTimeout(done, 250);
     });
 }
 
@@ -100,8 +121,16 @@ function call() {
             });
             const pending = new URLSearchParams(location.search).get('call');
             if (pending) this.resume(pending, new URLSearchParams(location.search).get('answer') === '1');
+            navigator.serviceWorker?.addEventListener('message', (e) => {
+                if (e.data?.type !== 'gz:call' || e.data.group) return;
+                if (Number(this.id) === e.data.call && this.state === 'incoming') {
+                    if (e.data.answer) this.accept();
+                    return;
+                }
+                if (this.state === 'idle') this.resume(e.data.call, e.data.answer);
+            });
             window.addEventListener('pagehide', () => {
-                if (this.id && this.state !== 'idle') navigator.sendBeacon?.(`/call/${this.id}/end?_token=${encodeURIComponent(csrf())}`, new Blob([JSON.stringify({ reason: 'ended' })], { type: 'application/json' }));
+                if (this.id && ['outgoing', 'connecting', 'active'].includes(this.state)) navigator.sendBeacon?.(`/call/${this.id}/end?_token=${encodeURIComponent(csrf())}`, new Blob([JSON.stringify({ reason: 'ended' })], { type: 'application/json' }));
             });
         },
         async media(video) {
@@ -138,7 +167,7 @@ function call() {
                 } else if (s === 'disconnected') {
                     this.note = 'Menyambungkan ulang…';
                     clearTimeout(this.lostTimer);
-                    this.lostTimer = setTimeout(() => pc.connectionState !== 'connected' && this.hangup('failed'), 10000);
+                    this.lostTimer = setTimeout(() => pc.connectionState !== 'connected' && this.hangup('failed'), 15000);
                 } else if (s === 'failed') {
                     console.warn('[gz-call] connection failed');
                     this.hangup('failed');

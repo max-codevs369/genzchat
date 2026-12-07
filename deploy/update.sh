@@ -58,6 +58,15 @@ if [ -n "$SENDER" ]; then
 fi
 set_env MAIL_FROM_NAME '"GenZ Chat"'
 
+if [ ! -s "$APP/.turnsecret" ]; then
+  openssl rand -hex 32 > "$APP/.turnsecret"
+  chmod 600 "$APP/.turnsecret"
+fi
+set_env TURN_URL "turn:$DOMAIN:3478?transport=udp,turn:$DOMAIN:3478?transport=tcp,turns:$DOMAIN:5349?transport=tcp"
+set_env TURN_SECRET "$(cat "$APP/.turnsecret")"
+set_env TURN_USERNAME ""
+set_env TURN_CREDENTIAL ""
+
 chown genzchat:genzchat "$APP/env"
 chmod 600 "$APP/env"
 
@@ -115,6 +124,29 @@ install -m 644 /tmp/genzchat-nginx.conf /etc/nginx/sites-available/genzchat
 rm -f /tmp/genzchat-nginx.conf
 nginx -t
 systemctl reload nginx
+
+if ! command -v turnserver >/dev/null 2>&1; then
+  DEBIAN_FRONTEND=noninteractive apt-get install -y -q coturn >/dev/null
+fi
+install -d -m 750 -o root -g turnserver /etc/coturn/certs
+cat > /etc/letsencrypt/renewal-hooks/deploy/genzchat-coturn.sh <<HOOK
+#!/bin/sh
+if [ -d /etc/letsencrypt/live/$DOMAIN ]; then
+  install -m 640 -o root -g turnserver /etc/letsencrypt/live/$DOMAIN/fullchain.pem /etc/coturn/certs/fullchain.pem
+  install -m 640 -o root -g turnserver /etc/letsencrypt/live/$DOMAIN/privkey.pem /etc/coturn/certs/privkey.pem
+  systemctl restart coturn
+fi
+HOOK
+chmod 755 /etc/letsencrypt/renewal-hooks/deploy/genzchat-coturn.sh
+if [ -d "/etc/letsencrypt/live/$DOMAIN" ]; then
+  install -m 640 -o root -g turnserver "/etc/letsencrypt/live/$DOMAIN/fullchain.pem" /etc/coturn/certs/fullchain.pem
+  install -m 640 -o root -g turnserver "/etc/letsencrypt/live/$DOMAIN/privkey.pem" /etc/coturn/certs/privkey.pem
+fi
+sed -e "s/__DOMAIN__/$DOMAIN/g" -e "s/__SECRET__/$(cat "$APP/.turnsecret")/" "$CFG/turnserver.conf" > /tmp/genzchat-turn.conf
+install -m 640 -o root -g turnserver /tmp/genzchat-turn.conf /etc/turnserver.conf
+rm -f /tmp/genzchat-turn.conf
+systemctl enable coturn >/dev/null 2>&1
+systemctl restart coturn
 
 install -m 644 "$CFG/genzchat-queue.service" /etc/systemd/system/genzchat-queue.service
 echo "* * * * * genzchat cd $APP/app && php artisan schedule:run >> /dev/null 2>&1" > /etc/cron.d/genzchat-scheduler

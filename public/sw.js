@@ -1,4 +1,4 @@
-const CACHE = 'genz-v9';
+const CACHE = 'genz-v10';
 const OFFLINE = '/offline.html';
 const PRECACHE = [OFFLINE, '/icon-192x192.png', '/badge-96.png', '/favicon.ico'];
 
@@ -138,8 +138,21 @@ self.addEventListener('notificationclick', (event) => {
     const target = new URL(extra.url || '/chats', self.location.origin);
     if (extra.kind === 'call' && event.action === 'answer') target.searchParams.set('answer', '1');
     if (event.action === 'reply' && extra.message) target.searchParams.set('reply', String(extra.message));
+    if (extra.kind === 'call') {
+        event.waitUntil(openCall(target, event.action === 'answer'));
+        return;
+    }
     event.waitUntil(openApp(target.href));
 });
+
+async function openCall(target, answer) {
+    const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const page = clients.find((client) => new URL(client.url).pathname.startsWith('/chats'));
+    if (!page) return openApp(target.href);
+    await page.focus().catch(() => {});
+    const group = target.searchParams.has('gcall');
+    page.postMessage({ type: 'gz:call', group, call: Number(target.searchParams.get(group ? 'gcall' : 'call')), answer });
+}
 
 self.addEventListener('pushsubscriptionchange', (event) => {
     const old = event.oldSubscription;

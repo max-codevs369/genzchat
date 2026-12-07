@@ -63,6 +63,15 @@ function groupCall() {
             });
             const params = new URLSearchParams(location.search);
             if (params.get('gcall')) this.resume(Number(params.get('gcall')), params.get('answer') === '1');
+            navigator.serviceWorker?.addEventListener('message', (e) => {
+                if (e.data?.type !== 'gz:call' || !e.data.group) return;
+                if (this.state === 'active' || this.state === 'joining') return;
+                if (this.state === 'incoming' && this.call?.id === e.data.call) {
+                    if (e.data.answer) this.accept();
+                    return;
+                }
+                this.resume(e.data.call, e.data.answer);
+            });
             window.addEventListener('pagehide', () => {
                 if (this.call && (this.state === 'active' || this.state === 'joining')) {
                     navigator.sendBeacon?.(`/group-call/${this.call.id}/leave?_token=${encodeURIComponent(csrf())}`);
@@ -219,7 +228,7 @@ function groupCall() {
             return pc;
         },
         async offerTo(id) {
-            iceCfg = iceCfg || (await ice());
+            iceCfg = await ice();
             const pc = this.makePc(id);
             await pc.setLocalDescription(await pc.createOffer());
             await gathered(pc);
@@ -232,7 +241,7 @@ function groupCall() {
                 const signal = await api(`/group-call/signal/${e.key}`);
                 if (signal.kind === 'offer') {
                     if (!this.peers.find((p) => p.id === signal.from)) this.addPeer({ id: signal.from, name: 'Peserta', initials: '?' });
-                    iceCfg = iceCfg || (await ice());
+                    iceCfg = await ice();
                     const pc = this.makePc(signal.from);
                     await pc.setRemoteDescription({ type: 'offer', sdp: sdp(signal.sdp) });
                     await pc.setLocalDescription(await pc.createAnswer());

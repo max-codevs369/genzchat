@@ -50,7 +50,7 @@ Write-Host ("Ukuran arsip: {0:N1} MB" -f ((Get-Item $archive).Length / 1MB))
 & ssh @sshOpts $target "mkdir -p ~/genzchat-deploy && chmod 700 ~/genzchat-deploy"
 if ($LASTEXITCODE -ne 0) { throw "Tidak bisa terhubung ke server lewat SSH." }
 
-$files = @($archive, "$PSScriptRoot\update.sh", "$PSScriptRoot\php-fpm-pool.conf", "$PSScriptRoot\nginx-genzchat.conf", "$PSScriptRoot\genzchat-queue.service")
+$files = @($archive, "$PSScriptRoot\update.sh", "$PSScriptRoot\php-fpm-pool.conf", "$PSScriptRoot\nginx-genzchat.conf", "$PSScriptRoot\genzchat-queue.service", "$PSScriptRoot\turnserver.conf")
 if ($FirstTime) {
     $files += @("$PSScriptRoot\setup-server.sh")
 }
