@@ -406,6 +406,7 @@
 
 </main>
 
+<template x-teleport="body">
 <div x-data="gzMenu" x-cloak @gz-menu.window="open($event.detail)" @keydown.escape.window="close()" @resize.window="close()">
     <div x-show="shown" class="fixed inset-0 z-[55]" @click="close()" @contextmenu.prevent="close()"></div>
     <div x-show="shown" x-ref="menu" role="menu" aria-label="Opsi pesan" :style="`left:${x}px;top:${y}px`"
@@ -437,7 +438,9 @@
         @endif
     </div>
 </div>
+</template>
 
+<template x-teleport="body">
 <div x-data="{ open: false, id: null, everyone: false }" x-cloak
     @gz-delete.window="id = $event.detail.id; everyone = $event.detail.everyone; open = true"
     @keydown.escape.window="open = false">
@@ -455,7 +458,9 @@
         </div>
     </div>
 </div>
+</template>
 
+<template x-teleport="body">
 <div x-data="gzEdit" x-cloak @gz-edit.window="start($event.detail)" @keydown.escape.window="open = false">
     <div x-show="open" x-transition.opacity.duration.150ms class="fixed inset-0 z-[60] bg-black/40" @click="open = false"></div>
     <form x-show="open" x-trap.noscroll="open" role="dialog" aria-modal="true" aria-labelledby="gz-edit-title" @submit.prevent="save()"
@@ -469,7 +474,9 @@
         </div>
     </form>
 </div>
+</template>
 
+<template x-teleport="body">
 <div x-data="gzForward" x-cloak @gz-forward.window="start($event.detail)" @keydown.escape.window="open = false">
     <div x-show="open" x-transition.opacity.duration.150ms class="fixed inset-0 z-[60] bg-black/40" @click="open = false"></div>
     <div x-show="open" x-trap.noscroll="open" role="dialog" aria-modal="true" aria-labelledby="gz-fw-title"
@@ -494,7 +501,9 @@
         </div>
     </div>
 </div>
+</template>
 
+<template x-teleport="body">
 <div x-data="{ open: false, people: [] }" x-cloak @gz-reacts.window="people = $event.detail; open = true" @keydown.escape.window="open = false">
     <div x-show="open" x-transition.opacity.duration.150ms class="fixed inset-0 z-[60] bg-black/40" @click="open = false"></div>
     <div x-show="open" x-trap.noscroll="open" role="dialog" aria-modal="true" aria-labelledby="gz-rx-title" class="gz-sheet"
@@ -508,3 +517,4 @@
         <button type="button" @click="open = false" class="gz-sheet-btn mt-2 text-[var(--gz-text)]">Tutup</button>
     </div>
 </div>
+</template>
