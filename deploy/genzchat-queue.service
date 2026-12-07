@@ -1,0 +1,16 @@
+[Unit]
+Description=GenZ Chat queue worker
+After=network.target postgresql.service
+
+[Service]
+User=genzchat
+Group=genzchat
+WorkingDirectory=/opt/genzchat/app
+ExecStart=/usr/bin/php artisan queue:work --queue=high,messages,default --sleep=0.25 --tries=3 --timeout=60 --memory=128 --max-time=3600
+Restart=always
+RestartSec=3
+MemoryMax=256M
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target
