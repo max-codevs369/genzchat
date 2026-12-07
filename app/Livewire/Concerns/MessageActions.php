@@ -39,7 +39,7 @@ trait MessageActions
                     'mine' => $mine,
                     'count' => $rows->count(),
                     'emojis' => $rows->pluck('emoji')->unique()->take(3)->values()->all(),
-                    'people' => $rows->map(fn ($r) => ['name' => $r->user_id === auth()->id() ? 'Kamu' : $r->name, 'emoji' => $r->emoji])->values()->all(),
+                    'people' => $rows->sortByDesc(fn ($r) => $r->user_id === auth()->id())->map(fn ($r) => ['name' => $r->user_id === auth()->id() ? 'Kamu' : $r->name, 'emoji' => $r->emoji, 'mine' => $r->user_id === auth()->id()])->values()->all(),
                 ];
             })
             ->all();
@@ -93,6 +93,16 @@ trait MessageActions
 
         unset($this->extras);
         $this->signalChange($message, $current === $emoji ? null : ['react' => $emoji]);
+    }
+
+    public function removeReaction(string $id): void
+    {
+        $message = $this->ownMessage($id, false);
+
+        if (DB::table('gz_reactions')->where('message_id', $message->id)->where('user_id', auth()->id())->delete()) {
+            unset($this->extras);
+            $this->signalChange($message, null);
+        }
     }
 
     public function toggleStar(string $id): void

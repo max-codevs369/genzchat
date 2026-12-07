@@ -76,6 +76,24 @@ class WhatsappFeaturesTest extends TestCase
         $chat->call('react', encrypt($message->id), '🍕')->assertStatus(422);
     }
 
+    public function test_you_can_remove_only_your_own_reaction(): void
+    {
+        [$andi, $sari, $message] = $this->pair();
+        DB::table('gz_reactions')->insert([
+            ['message_id' => $message->id, 'user_id' => $andi->id, 'emoji' => '❤️', 'created_at' => now(), 'updated_at' => now()],
+            ['message_id' => $message->id, 'user_id' => $sari->id, 'emoji' => '👍', 'created_at' => now(), 'updated_at' => now()],
+        ]);
+
+        $chat = Livewire::actingAs($sari)->test(Chat::class, ['conversation' => $message->conversation_id]);
+        $people = $chat->instance()->extras['reactions'][$message->id]['people'];
+        $this->assertSame(['Kamu', true], [$people[0]['name'], $people[0]['mine']]);
+        $this->assertFalse($people[1]['mine']);
+
+        $chat->call('removeReaction', encrypt($message->id))->call('removeReaction', encrypt($message->id));
+
+        $this->assertSame(['❤️'], DB::table('gz_reactions')->where('message_id', $message->id)->pluck('emoji')->all());
+    }
+
     public function test_only_the_sender_can_edit_and_only_within_fifteen_minutes(): void
     {
         [$andi, $sari, $message] = $this->pair();

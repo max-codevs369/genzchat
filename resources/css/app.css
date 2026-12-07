@@ -1278,3 +1278,7 @@
 .gz-gcall-join {
     @apply shrink-0 rounded-full bg-[#2fbf71] px-4 py-1.5 text-sm font-semibold text-white transition hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2fbf71] focus-visible:ring-offset-2;
 }
+
+.gz-rx-mine {
+    @apply -mx-2 flex w-[calc(100%+1rem)] items-center justify-between gap-3 rounded-xl px-2 py-2 text-[15px] text-[var(--gz-text)] transition hover:bg-black/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3390ec] dark:hover:bg-white/5;
+}

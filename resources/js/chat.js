@@ -175,7 +175,8 @@ function initSwipe() {
         const chip = e.target.closest('[data-gz-reacts]');
         if (chip) {
             try {
-                window.dispatchEvent(new CustomEvent('gz-reacts', { detail: JSON.parse(chip.dataset.people || '[]') }));
+                const row = chip.closest('[data-gz-id]');
+                window.dispatchEvent(new CustomEvent('gz-reacts', { detail: { people: JSON.parse(chip.dataset.people || '[]'), remove: () => component(row)?.removeReaction(row.dataset.gzId) } }));
             } catch {}
             return;
         }

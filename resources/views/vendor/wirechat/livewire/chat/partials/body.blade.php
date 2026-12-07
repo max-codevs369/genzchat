@@ -402,7 +402,7 @@
                             @endif
 
                             @if ($gzReact && !$revoked)
-                                <button type="button" class="gz-reacts" data-gz-reacts aria-label="{{ $gzReact['count'] }} reaksi, lihat siapa saja" data-people='@json($gzReact['people'])'>
+                                <button type="button" class="gz-reacts" data-gz-reacts aria-label="{{ $gzReact['count'] }} reaksi, lihat siapa saja{{ $gzReact['mine'] ? ' atau hapus reaksimu' : '' }}" data-people='@json($gzReact['people'])'>
                                     @foreach ($gzReact['emojis'] as $emoji)<span>{{ $emoji }}</span>@endforeach
                                     @if ($gzReact['count'] > 1)<b>{{ $gzReact['count'] }}</b>@endif
                                 </button>
@@ -422,7 +422,7 @@
     <div x-show="shown" x-ref="menu" role="menu" aria-label="Opsi pesan" :style="`left:${x}px;top:${y}px`"
         x-transition:enter="transition ease-out duration-100" x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100"
         class="gz-menu">
-        <div class="gz-react-row" x-show="item.live"><button type="button" role="menuitem" class="gz-react-btn" :class="item.mine === '👍' && 'is-on'" @click="react('👍')" aria-label="Reaksi 👍">👍</button><button type="button" role="menuitem" class="gz-react-btn" :class="item.mine === '❤️' && 'is-on'" @click="react('❤️')" aria-label="Reaksi ❤️">❤️</button><button type="button" role="menuitem" class="gz-react-btn" :class="item.mine === '😂' && 'is-on'" @click="react('😂')" aria-label="Reaksi 😂">😂</button><button type="button" role="menuitem" class="gz-react-btn" :class="item.mine === '😮' && 'is-on'" @click="react('😮')" aria-label="Reaksi 😮">😮</button><button type="button" role="menuitem" class="gz-react-btn" :class="item.mine === '😢' && 'is-on'" @click="react('😢')" aria-label="Reaksi 😢">😢</button><button type="button" role="menuitem" class="gz-react-btn" :class="item.mine === '🙏' && 'is-on'" @click="react('🙏')" aria-label="Reaksi 🙏">🙏</button></div>
+        <div class="gz-react-row" x-show="item.live"><button type="button" role="menuitem" class="gz-react-btn" :class="item.mine === '👍' && 'is-on'" @click="react('👍')" :aria-label="item.mine === '👍' ? 'Hapus reaksi 👍' : 'Reaksi 👍'" :title="item.mine === '👍' ? 'Ketuk lagi untuk menghapus' : null">👍</button><button type="button" role="menuitem" class="gz-react-btn" :class="item.mine === '❤️' && 'is-on'" @click="react('❤️')" :aria-label="item.mine === '❤️' ? 'Hapus reaksi ❤️' : 'Reaksi ❤️'" :title="item.mine === '❤️' ? 'Ketuk lagi untuk menghapus' : null">❤️</button><button type="button" role="menuitem" class="gz-react-btn" :class="item.mine === '😂' && 'is-on'" @click="react('😂')" :aria-label="item.mine === '😂' ? 'Hapus reaksi 😂' : 'Reaksi 😂'" :title="item.mine === '😂' ? 'Ketuk lagi untuk menghapus' : null">😂</button><button type="button" role="menuitem" class="gz-react-btn" :class="item.mine === '😮' && 'is-on'" @click="react('😮')" :aria-label="item.mine === '😮' ? 'Hapus reaksi 😮' : 'Reaksi 😮'" :title="item.mine === '😮' ? 'Ketuk lagi untuk menghapus' : null">😮</button><button type="button" role="menuitem" class="gz-react-btn" :class="item.mine === '😢' && 'is-on'" @click="react('😢')" :aria-label="item.mine === '😢' ? 'Hapus reaksi 😢' : 'Reaksi 😢'" :title="item.mine === '😢' ? 'Ketuk lagi untuk menghapus' : null">😢</button><button type="button" role="menuitem" class="gz-react-btn" :class="item.mine === '🙏' && 'is-on'" @click="react('🙏')" :aria-label="item.mine === '🙏' ? 'Hapus reaksi 🙏' : 'Reaksi 🙏'" :title="item.mine === '🙏' ? 'Ketuk lagi untuk menghapus' : null">🙏</button></div>
         <button type="button" role="menuitem" x-show="item.reply" @click="reply()" class="gz-menu-item">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Balas
         </button>
@@ -514,14 +514,20 @@
 </template>
 
 <template x-teleport="body">
-<div x-data="{ open: false, people: [] }" x-cloak @gz-reacts.window="people = $event.detail; open = true" @keydown.escape.window="open = false">
+<div x-data="{ open: false, people: [], remove: null }" x-cloak @gz-reacts.window="people = $event.detail.people; remove = $event.detail.remove; open = true" @keydown.escape.window="open = false">
     <div x-show="open" x-transition.opacity.duration.150ms class="fixed inset-0 z-[60] bg-black/40" @click="open = false"></div>
     <div x-show="open" x-trap.noscroll="open" role="dialog" aria-modal="true" aria-labelledby="gz-rx-title" class="gz-sheet"
         x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 translate-y-4" x-transition:enter-end="opacity-100 translate-y-0">
         <h2 id="gz-rx-title" class="text-[17px] font-semibold text-[var(--gz-text)]" x-text="people.length + ' reaksi'"></h2>
         <ul class="mt-2">
             <template x-for="(p, i) in people" :key="i">
-                <li class="flex items-center justify-between py-2 text-[15px] text-[var(--gz-text)]"><span x-text="p.name"></span><span class="text-xl" x-text="p.emoji"></span></li>
+                <li>
+                    <button type="button" x-show="p.mine" class="gz-rx-mine" @click="remove && remove(); open = false" aria-label="Hapus reaksimu">
+                        <span class="min-w-0 text-start"><span class="block font-medium">Kamu</span><span class="block text-[13px] text-[var(--gz-muted)]">Ketuk untuk menghapus</span></span>
+                        <span class="text-xl" x-text="p.emoji"></span>
+                    </button>
+                    <div x-show="!p.mine" class="flex items-center justify-between py-2 text-[15px] text-[var(--gz-text)]"><span x-text="p.name"></span><span class="text-xl" x-text="p.emoji"></span></div>
+                </li>
             </template>
         </ul>
         <button type="button" @click="open = false" class="gz-sheet-btn mt-2 text-[var(--gz-text)]">Tutup</button>
