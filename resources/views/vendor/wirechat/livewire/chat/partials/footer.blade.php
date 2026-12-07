@@ -263,7 +263,7 @@
                             <p class="truncate text-[13px] font-semibold text-[var(--wc-brand-primary)]">
                                 {{ $replyMessage?->ownedBy($this->auth) ? 'Balas ke diri sendiri' : 'Balas ke '.$replyMessage->sendable?->wirechat_name }}
                             </p>
-                            <p class="truncate text-[13px] text-[var(--gz-muted)]">{{ \App\Support\Receipts::preview($replyMessage) }}</p>
+                            <p class="truncate text-[13px] text-[var(--gz-muted)]"><x-gz.preview :message="$replyMessage" /></p>
                         </div>
                         <button type="button" wire:loading.attr="disabled" wire:click="removeReply()" class="gz-icon-btn !size-8" aria-label="Batal membalas">
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="size-4"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>

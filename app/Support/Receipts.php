@@ -105,7 +105,11 @@ class Receipts
     public static function preview(Message $message): string
     {
         if ($message->revoked_at) {
-            return '🚫 Pesan ini telah dihapus';
+            return 'Pesan ini telah dihapus';
+        }
+
+        if ($call = self::call($message)) {
+            return $call['label'].($call['detail'] ? ' · '.$call['detail'] : '');
         }
 
         if ($message->body) {
@@ -118,13 +122,67 @@ class Receipts
 
         return match (true) {
             ($meta['kind'] ?? null) === 'sticker' => 'Stiker '.(config('stickers.'.($meta['key'] ?? '')) ?? ''),
-            ($meta['kind'] ?? null) === 'voice' => '🎤 Pesan suara ('.self::duration((int) ($meta['duration'] ?? 0)).')',
-            str_starts_with($mime, 'image/') => '📷 Foto',
-            str_starts_with($mime, 'video/') => '🎬 Video',
-            str_starts_with($mime, 'audio/') => '🎤 Pesan suara',
-            $attachment !== null => '📎 '.($attachment->original_name ?: 'Berkas'),
+            ($meta['kind'] ?? null) === 'voice' => 'Pesan suara ('.self::duration((int) ($meta['duration'] ?? 0)).')',
+            str_starts_with($mime, 'image/') => 'Foto',
+            str_starts_with($mime, 'video/') => 'Video',
+            str_starts_with($mime, 'audio/') => 'Pesan suara',
+            $attachment !== null => $attachment->original_name ?: 'Berkas',
             default => '',
         };
+    }
+
+    public static function icon(Message $message): ?string
+    {
+        if ($message->revoked_at) {
+            return 'blocked';
+        }
+
+        if ($call = self::call($message)) {
+            return $call['video'] ? 'video' : 'phone';
+        }
+
+        if ($message->body) {
+            return null;
+        }
+
+        $attachment = $message->attachment;
+        $meta = self::meta($attachment);
+        $mime = (string) $attachment?->mime_type;
+
+        return match (true) {
+            ($meta['kind'] ?? null) === 'sticker' => 'sticker',
+            ($meta['kind'] ?? null) === 'voice', str_starts_with($mime, 'audio/') => 'mic',
+            str_starts_with($mime, 'image/') => 'camera',
+            str_starts_with($mime, 'video/') => 'video',
+            $attachment !== null => 'file',
+            default => null,
+        };
+    }
+
+    public static function call(Message $message): ?array
+    {
+        if (! str_starts_with((string) $message->getAttribute('kind'), 'call')) {
+            return null;
+        }
+
+        $data = json_decode((string) $message->getAttribute('data'), true) ?: [];
+        $status = $data['status'] ?? 'missed';
+        $video = (bool) ($data['video'] ?? false);
+        $length = preg_match('/(\d+:\d{2}(?::\d{2})?)\s*$/u', (string) $message->body, $found) ? $found[1] : null;
+
+        return [
+            'video' => $video,
+            'status' => $status,
+            'label' => $video ? 'Panggilan video' : 'Panggilan suara',
+            'detail' => match ($status) {
+                'ended' => $length,
+                'declined' => 'Ditolak',
+                'busy' => 'Sedang sibuk',
+                'failed' => 'Gagal tersambung',
+                default => 'Tak terjawab',
+            },
+            'missed' => $status !== 'ended',
+        ];
     }
 
     public static function duration(int $seconds): string

@@ -14,7 +14,7 @@
         <span class="shrink-0 text-sm text-[var(--gz-text)]">{{ \Illuminate\Support\Str::before($lastMessage->sendable?->wirechat_name ?? '', ' ') }}:</span>
     @endif
 
-    <p dusk="messagePreviewBody" @class(['truncate text-sm', 'font-medium text-[var(--gz-text)]' => $gzUnread, 'text-[var(--gz-muted)]' => !$gzUnread])>{{ $gzPreview }}</p>
+    <p dusk="messagePreviewBody" @class(['truncate text-sm', 'font-medium text-[var(--gz-text)]' => $gzUnread, 'text-[var(--gz-muted)]' => !$gzUnread])><x-gz.preview :message="$lastMessage" /></p>
 
     <span dusk="messagePreviewTime" @class(['ms-auto shrink-0 ps-1 text-xs', 'font-semibold text-[var(--wc-brand-primary)]' => $gzUnread, 'text-[var(--gz-muted)]' => !$gzUnread])>
         @if ($lastMessage->created_at->isToday())

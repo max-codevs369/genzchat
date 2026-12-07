@@ -104,7 +104,8 @@ class ChatFeaturesTest extends TestCase
         $this->assertSame(7, $meta['duration']);
         $this->assertSame([10, 50, 100, 100, 0], $meta['peaks']);
         $this->assertStringStartsWith('audio/', $attachment->mime_type);
-        $this->assertSame('🎤 Pesan suara (0:07)', Receipts::preview($attachment->attachable));
+        $this->assertSame('Pesan suara (0:07)', Receipts::preview($attachment->attachable));
+        $this->assertSame('mic', Receipts::icon($attachment->attachable));
     }
 
     public function test_a_non_audio_file_is_not_accepted_as_voice(): void
@@ -139,7 +140,8 @@ class ChatFeaturesTest extends TestCase
         $fresh = Message::find($message->id);
         $this->assertNotNull($fresh->revoked_at);
         $this->assertNull($fresh->body);
-        $this->assertSame('🚫 Pesan ini telah dihapus', Receipts::preview($fresh));
+        $this->assertSame('Pesan ini telah dihapus', Receipts::preview($fresh));
+        $this->assertSame('blocked', Receipts::icon($fresh));
 
         Livewire::actingAs($sari)->test(Chat::class, ['conversation' => $message->conversation_id])
             ->assertSee('Pesan ini telah dihapus');

@@ -4,7 +4,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="size-[18px] shrink-0 text-[var(--wc-brand-primary)]" aria-hidden="true"><path d="M14.5 3.5 20.5 9.5M16.5 5.5 11 11l-4-1-2 2 7 7 2-2-1-4 5.5-5.5"/><path d="m8.5 15.5-5 5"/></svg>
         <span class="min-w-0 flex-1 text-start">
             <span class="block text-[13px] font-semibold text-[var(--wc-brand-primary)]">Pesan disematkan</span>
-            <span class="block truncate text-sm text-[var(--gz-text)]">{{ \App\Support\Receipts::preview($gzPinned) }}</span>
+            <span class="block truncate text-sm text-[var(--gz-text)]"><x-gz.preview :message="$gzPinned" /></span>
         </span>
     </button>
 @endif
@@ -287,6 +287,7 @@
                     $revoked = (bool) $message->revoked_at;
                     $metaData = ['message' => $message, 'belongsToAuth' => $belongsToAuth, 'tick' => $revoked ? null : $tick];
                     $canEveryone = !$revoked && ($message->ownedBy($this->auth) || ($authParticipant->isAdmin() && $isGroup));
+                    $gzCall = $revoked ? null : \App\Support\Receipts::call($message);
                     $gzReact = $gzExtras['reactions'][$message->id] ?? null;
                     $gzStarred = isset($gzExtras['stars'][$message->id]);
                     $gzEditable = $belongsToAuth && !$revoked && !$attachment && $message->body && !$isEmoji && $message->created_at->gt(now()->subMinutes(15));
@@ -337,6 +338,21 @@
                                     <div class="gz-text"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m6 18 12-12"/></svg>{{ $belongsToAuth ? 'Kamu menghapus pesan ini' : 'Pesan ini telah dihapus' }}<span class="gz-meta-spacer" aria-hidden="true"></span></div>
                                     @include('wirechat::livewire.chat.partials.gz-meta', $metaData + ['inText' => true])
                                 </div>
+                            @elseif ($gzCall)
+                                <div @class(['gz-bubble gz-call-log', 'has-tail' => !$sameAsNext, 'is-missed' => $gzCall['missed']])>
+                                    <span class="gz-call-log-icon"><x-gz.icon :name="$gzCall['video'] ? 'video' : 'phone'" class="size-5" /></span>
+                                    <span class="min-w-0 flex-1">
+                                        <span class="block text-[15px] font-medium leading-tight">{{ $gzCall['label'] }}</span>
+                                        <span class="gz-call-log-sub">
+                                            <x-gz.icon :name="$belongsToAuth ? 'arrow-out' : 'arrow-in'" class="size-3.5" />
+                                            {{ $gzCall['status'] === 'ended' ? ($gzCall['detail'] ?? 'Selesai') : ($belongsToAuth && $gzCall['status'] === 'missed' ? 'Tidak dijawab' : $gzCall['detail']) }}
+                                            <span class="ms-1">{{ $message->created_at?->format('H:i') }}</span>
+                                        </span>
+                                    </span>
+                                    @if ($isPrivate)
+                                        <button type="button" class="gz-call-log-again" data-gz-callback="{{ $gzCall['video'] ? 'video' : 'voice' }}" aria-label="Telepon lagi" title="Telepon lagi"><x-gz.icon :name="$gzCall['video'] ? 'video' : 'phone'" class="size-[18px]" /></button>
+                                    @endif
+                                </div>
                             @elseif ($kind === 'sticker')
                                 @include('wirechat::livewire.chat.partials.gz-reply-quote')
                                 <div class="gz-sticker">
@@ -371,7 +387,7 @@
                                 </div>
                             @endif
 
-                            @if ($message->body && !$isEmoji && !$revoked)
+                            @if ($message->body && !$isEmoji && !$revoked && !$gzCall)
                                 @include('wirechat::livewire.chat.partials.message', ['sameAsNext' => $sameAsNext, 'showQuote' => !$attachment])
                             @endif
 

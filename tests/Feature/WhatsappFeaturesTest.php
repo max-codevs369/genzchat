@@ -179,7 +179,7 @@ class WhatsappFeaturesTest extends TestCase
         $this->actingAs($sari)->postJson("/call/{$id}/end", ['reason' => 'ended'])->assertOk()->assertJsonPath('reason', 'ended');
 
         $log = Message::where('conversation_id', $message->conversation_id)->latest('id')->first();
-        $this->assertSame('📹 Panggilan video · 01:15', $log->body);
+        $this->assertSame('Panggilan video · 01:15', $log->body);
         $this->assertSame('call-quiet', $log->kind);
     }
 
@@ -195,7 +195,7 @@ class WhatsappFeaturesTest extends TestCase
         $this->actingAs($sari)->getJson("/call/{$id}")->assertJsonPath('status', 'missed');
 
         $this->assertSame('missed', Call::find($id)->status);
-        $this->assertSame('📞 Panggilan suara tak terjawab', Message::where('conversation_id', $message->conversation_id)->latest('id')->value('body'));
+        $this->assertSame('Panggilan suara tak terjawab', Message::where('conversation_id', $message->conversation_id)->latest('id')->value('body'));
     }
 
     public function test_incoming_call_push_has_answer_and_decline_buttons(): void
@@ -231,7 +231,7 @@ class WhatsappFeaturesTest extends TestCase
         $this->postJson(URL::temporarySignedRoute('call.decline', now()->addMinutes(5), ['call' => $id, 'user' => $sari->id]))->assertOk();
 
         $this->assertSame('declined', Call::find($id)->status);
-        $this->assertSame('📞 Panggilan suara ditolak', Message::where('conversation_id', $message->conversation_id)->latest('id')->value('body'));
+        $this->assertSame('Panggilan suara ditolak', Message::where('conversation_id', $message->conversation_id)->latest('id')->value('body'));
     }
 
     public function test_a_missed_call_replaces_the_ringing_notification(): void

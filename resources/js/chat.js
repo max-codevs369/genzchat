@@ -140,6 +140,30 @@ function initReceipts() {
     };
     listen();
     initPresence(channel);
+    replyFromLink();
+    document.addEventListener('livewire:navigated', replyFromLink);
+}
+
+function replyFromLink() {
+    const params = new URLSearchParams(location.search);
+    const id = params.get('reply');
+    if (!id) return;
+    params.delete('reply');
+    history.replaceState(null, '', location.pathname + (params.toString() ? `?${params}` : ''));
+    let tries = 0;
+    const attempt = () => {
+        const row = document.querySelector(`.gz-row[data-message-id="${CSS.escape(id)}"]`);
+        const wire = row && component(row);
+        if (!wire) {
+            if (++tries < 40) setTimeout(attempt, 150);
+            return;
+        }
+        wire.setReply(row.dataset.gzId).then(() => {
+            row.scrollIntoView({ block: 'center' });
+            document.getElementById('chat-input-field')?.focus();
+        });
+    };
+    attempt();
 }
 
 function initSwipe() {

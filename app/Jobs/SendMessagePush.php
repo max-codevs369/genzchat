@@ -54,7 +54,7 @@ class SendMessagePush implements ShouldQueue
 
         User::whereIn('id', $recipients)->whereHas('pushSubscriptions')->each(function (User $user) use ($title, $body, $url, $conversation, $icon, $message) {
             $ack = URL::temporarySignedRoute('receipts.push', now()->addDays(2), ['user' => $user->id, 'message' => $message->id]);
-            $notification = new NewMessagePush($title, Str::limit($body, 140), $url, 'chat-'.$conversation->id, $icon, $ack);
+            $notification = new NewMessagePush($title, Str::limit($body, 140), $url, 'chat-'.$conversation->id, $icon, $ack, $message->id);
 
             try {
                 $user->notify($notification);

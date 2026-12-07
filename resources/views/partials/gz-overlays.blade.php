@@ -116,8 +116,10 @@
     <audio x-ref="remoteAudio" autoplay playsinline class="hidden"></audio>
     <div x-show="shown" x-transition.opacity.duration.200ms class="gz-call" role="dialog" aria-modal="true" :aria-label="video ? 'Panggilan video' : 'Panggilan suara'">
         <video x-ref="remoteVideo" autoplay playsinline muted x-show="video && remoteVideo && state === 'active'" class="gz-call-remote"></video>
+        <video x-ref="localVideo" autoplay playsinline muted x-show="video && !cameraOff && state !== 'incoming' && state !== 'ended'" class="gz-call-local" :class="[facing === 'user' && 'is-mirror', state === 'active' && remoteVideo ? 'is-pip' : 'is-full']"></video>
+        <div x-show="video && !cameraOff && state !== 'incoming' && state !== 'ended' && !(state === 'active' && remoteVideo)" class="gz-call-shade" aria-hidden="true"></div>
 
-        <div class="gz-call-head" :class="video && remoteVideo && state === 'active' && 'is-compact'">
+        <div class="gz-call-head" :class="(video && remoteVideo && state === 'active') && 'is-compact'">
             <span class="gz-call-avatar" x-show="!(video && remoteVideo && state === 'active')">
                 <template x-if="peer?.avatar"><img :src="peer.avatar" alt="" width="112" height="112"></template>
                 <span x-show="!peer?.avatar" x-text="peer?.initials"></span>
@@ -128,7 +130,7 @@
             <p x-show="state === 'active' && note" class="text-sm text-amber-300" x-text="note"></p>
         </div>
 
-        <video x-ref="localVideo" autoplay playsinline muted x-show="video && !cameraOff && state !== 'incoming' && state !== 'ended'" class="gz-call-local" :class="facing === 'user' && 'is-mirror'"></video>
+
 
         <div class="gz-call-bar">
             <template x-if="state === 'incoming'">

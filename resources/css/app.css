@@ -1021,16 +1021,26 @@
     @apply absolute inset-0 size-full bg-black object-cover;
 }
 
+.gz-call-shade {
+    @apply pointer-events-none absolute inset-0 bg-gradient-to-b from-black/60 via-black/10 to-black/60;
+}
+
 .gz-call-head {
-    @apply relative z-[1] flex flex-col items-center gap-1 px-6 pt-[max(4rem,calc(env(safe-area-inset-top)+3rem))] text-center;
+    @apply relative z-[3] flex w-full max-w-md flex-col items-center px-6 text-center;
+    padding-top: max(clamp(2rem, 11vh, 6rem), calc(env(safe-area-inset-top) + 1.5rem));
 }
 
 .gz-call-head.is-compact {
-    @apply w-full bg-gradient-to-b from-black/60 to-transparent pb-8 pt-[max(1.25rem,calc(env(safe-area-inset-top)+0.75rem))];
+    @apply max-w-none bg-gradient-to-b from-black/60 to-transparent pb-8;
+    padding-top: max(1.25rem, calc(env(safe-area-inset-top) + 0.75rem));
 }
 
 .gz-call-avatar {
-    @apply relative mb-4 grid size-28 place-items-center rounded-full bg-[#5fa8e8] text-3xl font-semibold;
+    @apply relative isolate grid shrink-0 place-items-center rounded-full bg-[#5fa8e8] font-semibold;
+    width: clamp(4.5rem, 26vw, 7rem);
+    height: clamp(4.5rem, 26vw, 7rem);
+    font-size: clamp(1.4rem, 7vw, 2rem);
+    margin-bottom: clamp(1.25rem, 4vh, 2rem);
 }
 
 .gz-call-avatar img {
@@ -1038,25 +1048,34 @@
 }
 
 .gz-call-pulse {
-    @apply absolute inset-0 rounded-full ring-4 ring-white/30;
+    @apply absolute -inset-1 -z-10 rounded-full bg-white/20;
     animation: gz-call-pulse 1.6s ease-out infinite;
 }
 
 @keyframes gz-call-pulse {
-    from { transform: scale(1); opacity: 0.9; }
-    to { transform: scale(1.45); opacity: 0; }
+    from { transform: scale(1); opacity: 0.8; }
+    to { transform: scale(1.22); opacity: 0; }
 }
 
 .gz-call-name {
-    @apply max-w-full truncate text-2xl font-semibold;
+    @apply relative w-full truncate text-[clamp(1.25rem,6vw,1.6rem)] font-semibold leading-tight [text-shadow:0_1px_6px_rgba(0,0,0,0.45)];
 }
 
 .gz-call-label {
-    @apply text-[15px] tabular-nums text-white/80;
+    @apply mt-1 text-[15px] tabular-nums text-white/85 [text-shadow:0_1px_4px_rgba(0,0,0,0.45)];
 }
 
 .gz-call-local {
-    @apply absolute end-4 top-[max(6rem,calc(env(safe-area-inset-top)+5rem))] z-[2] aspect-[3/4] w-[28vw] max-w-[150px] rounded-2xl bg-black object-cover shadow-xl ring-1 ring-white/20;
+    @apply bg-black object-cover;
+}
+
+.gz-call-local.is-full {
+    @apply absolute inset-0 size-full;
+}
+
+.gz-call-local.is-pip {
+    @apply absolute end-3 z-[4] aspect-[3/4] w-[clamp(84px,26vw,150px)] rounded-2xl shadow-xl ring-1 ring-white/25;
+    bottom: calc(max(2.5rem, env(safe-area-inset-bottom) + 1.5rem) + 4.5rem);
 }
 
 .gz-call-local.is-mirror {
@@ -1064,7 +1083,47 @@
 }
 
 .gz-call-bar {
-    @apply relative z-[1] w-full max-w-md px-6 pb-[max(2.5rem,calc(env(safe-area-inset-bottom)+1.5rem))];
+    @apply relative z-[3] w-full max-w-md px-6 pb-[max(2.5rem,calc(env(safe-area-inset-bottom)+1.5rem))];
+}
+
+@media (max-height: 520px) {
+    .gz-call-head {
+        padding-top: max(1rem, env(safe-area-inset-top));
+    }
+
+    .gz-call-avatar {
+        width: 3.5rem;
+        height: 3.5rem;
+        font-size: 1.2rem;
+        margin-bottom: 0.75rem;
+    }
+
+    .gz-call-bar {
+        @apply pb-4;
+    }
+
+    .gz-call-btn {
+        @apply !size-12;
+    }
+
+    .gz-call-local.is-pip {
+        @apply w-[clamp(72px,18vw,120px)];
+        bottom: 5rem;
+    }
+}
+
+@media (max-width: 300px) {
+    .gz-call-bar .gap-4 {
+        @apply gap-2;
+    }
+
+    .gz-call-btn {
+        @apply !size-11;
+    }
+
+    .gz-call-btn svg {
+        @apply !size-5;
+    }
 }
 
 .gz-call-btn {
@@ -1090,4 +1149,58 @@
 .gz-call-btn.is-red svg,
 .gz-call-btn.is-green svg {
     @apply size-7;
+}
+
+.gz-call-log {
+    @apply flex min-w-[13.5rem] items-center gap-3 !py-2.5;
+}
+
+.gz-call-log-icon {
+    @apply grid size-10 shrink-0 place-items-center rounded-full bg-black/5 text-[var(--wc-brand-primary)] dark:bg-white/10;
+}
+
+.is-out .gz-call-log-icon {
+    @apply bg-white/15 text-current;
+}
+
+.gz-call-log.is-missed .gz-call-log-icon {
+    @apply text-[#e53935];
+}
+
+.gz-call-log-sub {
+    @apply mt-0.5 flex items-center gap-1 whitespace-nowrap text-[13px] text-[var(--gz-muted)];
+}
+
+.is-out .gz-call-log-sub {
+    color: var(--gz-meta-out);
+}
+
+.gz-call-log.is-missed .gz-call-log-sub svg {
+    @apply text-[#e53935];
+}
+
+.gz-call-log-again {
+    @apply ms-1 grid size-9 shrink-0 place-items-center rounded-full text-[var(--wc-brand-primary)] transition hover:bg-black/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3390ec] dark:hover:bg-white/10;
+}
+
+.is-out .gz-call-log-again {
+    @apply text-current hover:bg-white/15;
+}
+
+@media (hover: none) {
+    .gz-actions {
+        opacity: 1;
+    }
+
+    .gz-actions [data-gz-reply] {
+        display: none;
+    }
+
+    .gz-action-btn {
+        @apply size-8 bg-transparent text-[var(--gz-muted)] hover:bg-transparent dark:bg-transparent;
+    }
+
+    .gz-action-btn:active {
+        @apply bg-black/10 dark:bg-white/10;
+    }
 }

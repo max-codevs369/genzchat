@@ -15,6 +15,7 @@ class NewMessagePush extends Notification
         private string $tag,
         private ?string $icon = null,
         private ?string $ack = null,
+        private ?int $message = null,
     ) {
     }
 
@@ -25,7 +26,7 @@ class NewMessagePush extends Notification
 
     public function toWebPush(object $notifiable, Notification $notification): WebPushMessage
     {
-        return (new WebPushMessage)
+        $push = (new WebPushMessage)
             ->title($this->title)
             ->body($this->body)
             ->icon($this->icon ?: asset('icon-192x192.png'))
@@ -33,7 +34,13 @@ class NewMessagePush extends Notification
             ->tag($this->tag)
             ->renotify()
             ->vibrate([180, 80, 180])
-            ->data(array_filter(['url' => $this->url, 'ack' => $this->ack]))
+            ->data(array_filter(['url' => $this->url, 'ack' => $this->ack, 'message' => $this->message]))
             ->options(['TTL' => 86400, 'urgency' => 'high', 'topic' => substr(preg_replace('/[^A-Za-z0-9_-]/', '', $this->tag), 0, 32)]);
+
+        if ($this->message) {
+            $push->action('Balas', 'reply');
+        }
+
+        return $push;
     }
 }

@@ -1,4 +1,4 @@
-const CACHE = 'genz-v7';
+const CACHE = 'genz-v8';
 const OFFLINE = '/offline.html';
 const PRECACHE = [OFFLINE, '/icon-192x192.png', '/badge-96.png', '/favicon.ico'];
 
@@ -107,8 +107,9 @@ self.addEventListener('push', (event) => {
             renotify: true,
             silent: false,
             vibrate: data.vibrate || [180, 80, 180],
+            actions: data.actions || [],
             timestamp: Date.now(),
-            data: { url },
+            data: { url, message: extra.message },
         });
     })()]));
 });
@@ -136,6 +137,7 @@ self.addEventListener('notificationclick', (event) => {
 
     const target = new URL(extra.url || '/chats', self.location.origin);
     if (extra.kind === 'call' && event.action === 'answer') target.searchParams.set('answer', '1');
+    if (event.action === 'reply' && extra.message) target.searchParams.set('reply', String(extra.message));
     event.waitUntil(openApp(target.href));
 });
 

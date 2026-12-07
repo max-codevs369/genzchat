@@ -90,6 +90,11 @@ function call() {
                     .listen('.gz.call-end', (e) => this.remoteEnded(e));
             }
             document.addEventListener('click', (e) => {
+                const again = e.target.closest('[data-gz-callback]');
+                if (again) {
+                    document.querySelector(`header [data-gz-call="${again.dataset.gzCallback}"]`)?.click();
+                    return;
+                }
                 const button = e.target.closest('[data-gz-call]');
                 if (button) this.start(button.dataset.conv, button.dataset.gzCall === 'video', { name: button.dataset.name, avatar: button.dataset.avatar || null, initials: button.dataset.initials });
             });

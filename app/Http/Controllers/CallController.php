@@ -181,13 +181,12 @@ class CallController extends Controller
         }
 
         $kind = $call->video ? 'Panggilan video' : 'Panggilan suara';
-        $icon = $call->video ? '📹' : '📞';
         $body = match ($call->status) {
-            'ended' => $icon.' '.$kind.' · '.gmdate($call->ended_at->diffInSeconds($call->answered_at, true) >= 3600 ? 'G:i:s' : 'i:s', (int) $call->ended_at->diffInSeconds($call->answered_at, true)),
-            'declined' => $icon.' '.$kind.' ditolak',
-            'busy' => $icon.' '.$kind.' · sedang sibuk',
-            'failed' => $icon.' '.$kind.' gagal tersambung',
-            default => $icon.' '.$kind.' tak terjawab',
+            'ended' => $kind.' · '.gmdate($call->ended_at->diffInSeconds($call->answered_at, true) >= 3600 ? 'G:i:s' : 'i:s', (int) $call->ended_at->diffInSeconds($call->answered_at, true)),
+            'declined' => $kind.' ditolak',
+            'busy' => $kind.' · sedang sibuk',
+            'failed' => $kind.' gagal tersambung',
+            default => $kind.' tak terjawab',
         };
 
         $message = Wirechat::messageModelClass()::make([
