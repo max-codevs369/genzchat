@@ -1,4 +1,14 @@
-@php $gzState = $this->receipts; $gzExtras = $this->extras; $gzPinned = $this->pinned; @endphp
+@php $gzState = $this->receipts; $gzExtras = $this->extras; $gzPinned = $this->pinned; $gzGroupCall = $this->groupCall; @endphp
+@if ($gzGroupCall)
+    <div class="gz-gcall-bar" wire:key="gcall-{{ $gzGroupCall->id }}">
+        <span class="gz-gcall-bar-icon"><x-gz.icon :name="$gzGroupCall->video ? 'video' : 'phone'" class="size-[18px]" /></span>
+        <span class="min-w-0 flex-1">
+            <span class="block text-[13px] font-semibold text-[#2fbf71]">{{ $gzGroupCall->video ? 'Panggilan video grup' : 'Panggilan suara grup' }} berlangsung</span>
+            <span class="block truncate text-sm text-[var(--gz-text)]">{{ $gzGroupCall->joined_count }} orang di dalam</span>
+        </span>
+        <button type="button" class="gz-gcall-join" data-gz-gcall-join="{{ $gzGroupCall->id }}">Gabung</button>
+    </div>
+@endif
 @if ($gzPinned)
     <button type="button" class="gz-pinbar" wire:key="pin-{{ $gzPinned->id }}" wire:click="jumpToMessage({{ $gzPinned->id }})">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="size-[18px] shrink-0 text-[var(--wc-brand-primary)]" aria-hidden="true"><path d="M14.5 3.5 20.5 9.5M16.5 5.5 11 11l-4-1-2 2 7 7 2-2-1-4 5.5-5.5"/><path d="m8.5 15.5-5 5"/></svg>
@@ -349,7 +359,7 @@
                                             <span class="ms-1">{{ $message->created_at?->format('H:i') }}</span>
                                         </span>
                                     </span>
-                                    @if ($isPrivate)
+                                    @if ($isPrivate || $gzCall['group'])
                                         <button type="button" class="gz-call-log-again" data-gz-callback="{{ $gzCall['video'] ? 'video' : 'voice' }}" aria-label="Telepon lagi" title="Telepon lagi"><x-gz.icon :name="$gzCall['video'] ? 'video' : 'phone'" class="size-[18px]" /></button>
                                     @endif
                                 </div>

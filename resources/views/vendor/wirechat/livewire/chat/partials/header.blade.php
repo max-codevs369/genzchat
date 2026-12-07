@@ -85,6 +85,14 @@
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="size-[22px]" aria-hidden="true"><path d="M6.6 3.5h2.2l1.6 4.2-2 1.4a11.5 11.5 0 0 0 6.5 6.5l1.4-2 4.2 1.6v2.2a2.1 2.1 0 0 1-2.3 2.1A16.6 16.6 0 0 1 4.5 5.8a2.1 2.1 0 0 1 2.1-2.3Z"/></svg>
                     </button>
                 @endif
+                @if ($conversation->isGroup())
+                    <button type="button" class="gz-icon-btn max-[359px]:hidden" data-gz-gcall="video" data-conv="{{ $conversation->id }}" aria-label="Panggilan video grup" title="Panggilan video grup">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="size-[22px]" aria-hidden="true"><rect x="2.75" y="6.25" width="13" height="11.5" rx="2.75"/><path d="m15.75 10.5 4.6-2.9a.6.6 0 0 1 .9.5v7.8a.6.6 0 0 1-.9.5l-4.6-2.9"/></svg>
+                    </button>
+                    <button type="button" class="gz-icon-btn" data-gz-gcall="voice" data-conv="{{ $conversation->id }}" aria-label="Panggilan suara grup" title="Panggilan suara grup">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="size-[22px]" aria-hidden="true"><path d="M6.6 3.5h2.2l1.6 4.2-2 1.4a11.5 11.5 0 0 0 6.5 6.5l1.4-2 4.2 1.6v2.2a2.1 2.1 0 0 1-2.3 2.1A16.6 16.6 0 0 1 4.5 5.8a2.1 2.1 0 0 1 2.1-2.3Z"/></svg>
+                    </button>
+                @endif
                 <x-wirechat::dropdown align="right" width="48">
                     <x-slot name="trigger">
                         <button type="button" class="gz-icon-btn" aria-label="Menu obrolan" title="Menu obrolan">

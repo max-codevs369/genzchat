@@ -1,4 +1,4 @@
-const CACHE = 'genz-v8';
+const CACHE = 'genz-v9';
 const OFFLINE = '/offline.html';
 const PRECACHE = [OFFLINE, '/icon-192x192.png', '/badge-96.png', '/favicon.ico'];
 
@@ -77,7 +77,7 @@ self.addEventListener('push', (event) => {
         clients.forEach((client) => client.postMessage({ type: 'gz:push', url }));
 
         if (extra.kind === 'call-end') {
-            await closeTagged('call-' + extra.call);
+            await closeTagged(extra.ringTag || 'call-' + extra.call);
             if (visible) return;
         } else if (extra.kind === 'call') {
             if (visible) return;

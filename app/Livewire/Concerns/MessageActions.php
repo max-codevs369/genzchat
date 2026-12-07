@@ -50,6 +50,20 @@ trait MessageActions
     }
 
     #[Computed]
+    public function groupCall(): ?\App\Models\GroupCall
+    {
+        if (! $this->conversation->isGroup()) {
+            return null;
+        }
+
+        return \App\Models\GroupCall::where('conversation_id', $this->conversation->id)
+            ->where('status', 'active')
+            ->withCount('joined')
+            ->latest('id')
+            ->first();
+    }
+
+    #[Computed]
     public function pinned(): ?Message
     {
         return Wirechat::messageModelClass()::query()

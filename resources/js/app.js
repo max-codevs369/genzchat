@@ -4,6 +4,7 @@ import { toast } from './toast';
 import { initChat, registerChat, sendNow } from './chat';
 import { initStatus, registerStatus } from './status';
 import { registerCall } from './call';
+import { registerGroupCall } from './group-call';
 
 window.gzSend = sendNow;
 
@@ -12,6 +13,7 @@ document.addEventListener('alpine:init', () => {
     registerChat(window.Alpine);
     registerStatus(window.Alpine);
     registerCall(window.Alpine);
+    registerGroupCall(window.Alpine);
     window.Alpine.store('gzPush').refresh();
 });
 

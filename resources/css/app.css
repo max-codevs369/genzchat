@@ -1204,3 +1204,77 @@
         @apply bg-black/10 dark:bg-white/10;
     }
 }
+
+.gz-gcall .gz-call-head.is-compact {
+    @apply pb-3;
+}
+
+.gz-grid {
+    @apply relative z-[2] grid min-h-0 w-full max-w-5xl flex-1 gap-1.5 px-1.5;
+    grid-template-columns: 1fr;
+    grid-auto-rows: minmax(0, 1fr);
+}
+
+.gz-grid[data-n="2"] { grid-template-columns: 1fr; }
+.gz-grid[data-n="3"], .gz-grid[data-n="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.gz-grid[data-n="5"], .gz-grid[data-n="6"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.gz-grid[data-n="7"], .gz-grid[data-n="8"], .gz-grid[data-n="9"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.gz-grid[data-n="3"] > :first-child { grid-column: span 2; }
+
+@media (orientation: landscape) and (min-width: 600px) {
+    .gz-grid[data-n="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .gz-grid[data-n="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .gz-grid[data-n="3"] > :first-child { grid-column: auto; }
+    .gz-grid[data-n="5"], .gz-grid[data-n="6"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .gz-grid[data-n="7"], .gz-grid[data-n="8"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+.gz-tile {
+    @apply relative min-h-0 overflow-hidden rounded-2xl bg-white/[0.07] ring-1 ring-white/10;
+}
+
+.gz-tile video {
+    @apply absolute inset-0 size-full bg-black object-cover;
+}
+
+.gz-tile video.is-mirror {
+    transform: scaleX(-1);
+}
+
+.gz-tile.is-waiting {
+    @apply opacity-80;
+}
+
+.gz-tile-face {
+    @apply absolute inset-0 grid place-items-center;
+}
+
+.gz-tile-avatar {
+    @apply grid aspect-square w-[clamp(2.75rem,32%,6rem)] place-items-center overflow-hidden rounded-full bg-[#5fa8e8] text-[clamp(0.8rem,3vw,1.4rem)] font-semibold;
+}
+
+.gz-tile-avatar img {
+    @apply size-full object-cover;
+}
+
+.gz-tile-name {
+    @apply absolute bottom-1.5 start-1.5 flex max-w-[calc(100%-0.75rem)] items-center gap-1 rounded-full bg-black/45 px-2 py-0.5 text-xs font-medium;
+}
+
+.gz-tile-name svg {
+    @apply size-3.5 shrink-0 text-[#ff8a80];
+}
+
+.gz-gcall-bar {
+    @apply flex w-full items-center gap-3 border-b border-black/5 px-4 py-1.5 dark:border-white/10;
+    background: var(--gz-panel);
+}
+
+.gz-gcall-bar-icon {
+    @apply grid size-8 shrink-0 place-items-center rounded-full bg-[#2fbf71]/15 text-[#2fbf71];
+}
+
+.gz-gcall-join {
+    @apply shrink-0 rounded-full bg-[#2fbf71] px-4 py-1.5 text-sm font-semibold text-white transition hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2fbf71] focus-visible:ring-offset-2;
+}

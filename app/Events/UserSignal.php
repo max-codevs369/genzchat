@@ -22,6 +22,11 @@ class UserSignal implements ShouldBroadcast
         return [new PrivateChannel("{$panel}.participant.{$type}.{$this->recipient->getKey()}")];
     }
 
+    public function broadcastQueue(): string
+    {
+        return str_contains($this->name, 'call') ? 'high' : 'default';
+    }
+
     public function broadcastAs(): string
     {
         return 'gz.'.$this->name;

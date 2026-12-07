@@ -173,7 +173,8 @@ class Receipts
         return [
             'video' => $video,
             'status' => $status,
-            'label' => $video ? 'Panggilan video' : 'Panggilan suara',
+            'label' => ($video ? 'Panggilan video' : 'Panggilan suara').(! empty($data['group']) ? ' grup' : ''),
+            'group' => ! empty($data['group']),
             'detail' => match ($status) {
                 'ended' => $length,
                 'declined' => 'Ditolak',

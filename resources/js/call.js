@@ -5,7 +5,7 @@ function csrf() {
     return document.querySelector('meta[name="csrf-token"]')?.content || '';
 }
 
-async function api(url, body) {
+export async function api(url, body) {
     const res = await fetch(url, {
         method: body === undefined ? 'GET' : 'POST',
         credentials: 'same-origin',
@@ -20,17 +20,17 @@ async function api(url, body) {
 let iceConfig = null;
 const els = {};
 
-async function ice() {
+export async function ice() {
     if (!iceConfig) iceConfig = await api('/call/ice').catch(() => ({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] }));
     return iceConfig;
 }
 
-function sdp(text) {
+export function sdp(text) {
     const body = String(text || '').replace(/\r?\n/g, '\r\n').trimEnd();
     return body + '\r\n';
 }
 
-function gathered(pc) {
+export function gathered(pc) {
     if (pc.iceGatheringState === 'complete') return Promise.resolve();
     return new Promise((resolve) => {
         const done = () => {
@@ -92,7 +92,7 @@ function call() {
             document.addEventListener('click', (e) => {
                 const again = e.target.closest('[data-gz-callback]');
                 if (again) {
-                    document.querySelector(`header [data-gz-call="${again.dataset.gzCallback}"]`)?.click();
+                    document.querySelector(`header [data-gz-call="${again.dataset.gzCallback}"], header [data-gz-gcall="${again.dataset.gzCallback}"]`)?.click();
                     return;
                 }
                 const button = e.target.closest('[data-gz-call]');
@@ -153,7 +153,7 @@ function call() {
             });
         },
         async start(conversation, video, peer) {
-            if (this.state !== 'idle') return toast('Masih ada panggilan yang berjalan');
+            if (this.state !== 'idle' || window.gzGroupCall?.busy) return toast('Masih ada panggilan yang berjalan');
             if (!navigator.mediaDevices?.getUserMedia || !window.RTCPeerConnection) return toast('Browser ini belum mendukung panggilan');
             this.reset();
             this.video = video;
@@ -182,7 +182,7 @@ function call() {
             }
         },
         async incoming(e) {
-            if (this.state !== 'idle') {
+            if (this.state !== 'idle' || window.gzGroupCall?.busy) {
                 if (e.id !== this.id) api(`/call/${e.id}/end`, { reason: 'busy' }).catch(() => {});
                 return;
             }

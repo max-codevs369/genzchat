@@ -164,3 +164,71 @@
     </div>
 </div>
 @endpersist
+
+@persist('gz-gcall')
+<div x-data="gzGroupCall" x-cloak>
+    <div x-show="shown" x-transition.opacity.duration.200ms class="gz-call gz-gcall" role="dialog" aria-modal="true" :aria-label="call?.video ? 'Panggilan video grup' : 'Panggilan suara grup'">
+        <div class="gz-call-head" :class="state === 'active' && 'is-compact'">
+            <span class="gz-call-avatar" x-show="state !== 'active'">
+                <template x-if="call?.group?.avatar"><img :src="call.group.avatar" alt="" width="112" height="112"></template>
+                <span x-show="!call?.group?.avatar" x-text="call?.group?.initials"></span>
+                <i x-show="state === 'incoming'" class="gz-call-pulse" aria-hidden="true"></i>
+            </span>
+            <p class="gz-call-name" x-text="call?.group?.name"></p>
+            <p class="gz-call-label" aria-live="polite" x-text="label"></p>
+        </div>
+
+        <div x-show="state === 'active'" class="gz-grid" :data-n="Math.min(count, 9)">
+            <div class="gz-tile">
+                <video data-gz-local-video autoplay playsinline muted x-show="call?.video && !cameraOff" :class="facing === 'user' && 'is-mirror'"></video>
+                <span class="gz-tile-face" x-show="!call?.video || cameraOff">
+                    <span class="gz-tile-avatar">Kamu</span>
+                </span>
+                <span class="gz-tile-name">Kamu<svg x-show="muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-label="Mikrofon mati"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M3 3l18 18"/></svg></span>
+            </div>
+            <template x-for="peer in peers" :key="peer.id">
+                <div class="gz-tile" :class="!peer.connected && 'is-waiting'">
+                    <video :data-gz-peer-video="peer.id" autoplay playsinline x-show="call?.video && peer.camera && peer.connected"></video>
+                    <span class="gz-tile-face" x-show="!(call?.video && peer.camera && peer.connected)">
+                        <span class="gz-tile-avatar">
+                            <template x-if="peer.avatar"><img :src="peer.avatar" alt=""></template>
+                            <span x-show="!peer.avatar" x-text="peer.initials"></span>
+                        </span>
+                    </span>
+                    <span class="gz-tile-name"><span class="truncate" x-text="peer.name.split(' ')[0]"></span><span x-show="!peer.connected" class="text-white/70">· <span x-text="peer.failed ? 'terputus' : 'menyambung…'"></span></span><svg x-show="!peer.mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-label="Mikrofon mati"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M3 3l18 18"/></svg></span>
+                </div>
+            </template>
+        </div>
+
+        <div class="gz-call-bar">
+            <template x-if="state === 'incoming'">
+                <div class="flex w-full items-center justify-around">
+                    <button type="button" class="gz-call-btn is-red" @click="decline()" aria-label="Tolak">
+                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 9c-2.6 0-5 .6-7.3 1.8-.6.3-1 1-.9 1.7l.3 2.1c.1.7.8 1.2 1.5 1.1l3-.5c.6-.1 1-.6 1.1-1.2l.2-1.6a11 11 0 0 1 4.2 0l.2 1.6c.1.6.5 1.1 1.1 1.2l3 .5c.7.1 1.4-.4 1.5-1.1l.3-2.1c.1-.7-.3-1.4-.9-1.7A15.6 15.6 0 0 0 12 9Z"/></svg>
+                    </button>
+                    <button type="button" class="gz-call-btn is-green" @click="accept()" aria-label="Gabung ke panggilan grup">
+                        <svg x-show="!call?.video" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 3.5h2.2l1.6 4.2-2 1.4a11.5 11.5 0 0 0 6.5 6.5l1.4-2 4.2 1.6v2.2a2.1 2.1 0 0 1-2.3 2.1A16.6 16.6 0 0 1 4.5 5.8a2.1 2.1 0 0 1 2.1-2.3Z"/></svg>
+                        <svg x-show="call?.video" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="2.5" y="6" width="13.5" height="12" rx="3"/><path d="m16.5 10.3 4.4-2.8a.7.7 0 0 1 1.1.6v7.8a.7.7 0 0 1-1.1.6l-4.4-2.8Z"/></svg>
+                    </button>
+                </div>
+            </template>
+            <template x-if="state === 'active' || state === 'joining'">
+                <div class="flex w-full items-center justify-center gap-4">
+                    <button type="button" x-show="call?.video" class="gz-call-btn" @click="flip()" aria-label="Ganti kamera">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5h2.6l1.6-2.3h7.6l1.6 2.3H20a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5a1 1 0 0 1 1-1Z"/><path d="M9 13.2a3 3 0 0 1 5.3-1.8M15 13.8a3 3 0 0 1-5.3 1.8"/><path d="m14.6 9.9-.3 1.6-1.6-.3M9.4 17.1l.3-1.6 1.6.3"/></svg>
+                    </button>
+                    <button type="button" x-show="call?.video" class="gz-call-btn" :class="cameraOff && 'is-on'" @click="toggleCamera()" :aria-pressed="cameraOff" :aria-label="cameraOff ? 'Nyalakan kamera' : 'Matikan kamera'">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.75" y="6.25" width="13" height="11.5" rx="2.75"/><path d="m15.75 10.5 4.6-2.9a.6.6 0 0 1 .9.5v7.8a.6.6 0 0 1-.9.5l-4.6-2.9"/><path x-show="cameraOff" d="M3 3l18 18"/></svg>
+                    </button>
+                    <button type="button" class="gz-call-btn" :class="muted && 'is-on'" @click="toggleMute()" :aria-pressed="muted" :aria-label="muted ? 'Nyalakan mikrofon' : 'Bisukan mikrofon'">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/><path x-show="muted" d="M3 3l18 18"/></svg>
+                    </button>
+                    <button type="button" class="gz-call-btn is-red" @click="leave()" aria-label="Keluar dari panggilan">
+                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 9c-2.6 0-5 .6-7.3 1.8-.6.3-1 1-.9 1.7l.3 2.1c.1.7.8 1.2 1.5 1.1l3-.5c.6-.1 1-.6 1.1-1.2l.2-1.6a11 11 0 0 1 4.2 0l.2 1.6c.1.6.5 1.1 1.1 1.2l3 .5c.7.1 1.4-.4 1.5-1.1l.3-2.1c.1-.7-.3-1.4-.9-1.7A15.6 15.6 0 0 0 12 9Z"/></svg>
+                    </button>
+                </div>
+            </template>
+        </div>
+    </div>
+</div>
+@endpersist
