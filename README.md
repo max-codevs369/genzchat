@@ -44,4 +44,8 @@ php artisan test
 
 ## Telepon di jaringan yang ketat
 
-Telepon memakai server STUN publik. Di beberapa jaringan seluler atau kantor, panggilan butuh server TURN agar bisa tersambung. Isi `TURN_URL`, `TURN_USERNAME`, dan `TURN_CREDENTIAL` di `.env` kalau punya.
+Di jaringan seluler dan banyak WiFi kantor atau kampus, dua HP sering tidak bisa tersambung langsung, jadi panggilan butuh server TURN. Server produksi memakai coturn sendiri yang dipasang otomatis oleh `deploy/update.sh`. Untuk server lain, isi `TURN_URL` dan `TURN_SECRET` (kata sandi sementara dibuat otomatis per pengguna), atau `TURN_USERNAME` dan `TURN_CREDENTIAL` kalau memakai layanan TURN dengan akun tetap.
+
+## Lisensi
+
+Kode ini dirilis dengan [Lisensi MIT](LICENSE). Kamu bebas memakai, mengubah, dan membagikannya, asal pemberitahuan hak cipta di file `LICENSE` tetap disertakan.
