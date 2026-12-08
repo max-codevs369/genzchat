@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Events\UserSignal;
+use App\Jobs\RingGroupCall;
 use App\Models\GroupCall;
 use App\Models\GroupCallMember;
 use App\Models\User;
@@ -254,6 +255,12 @@ class GroupCallController extends Controller
 
     private function push(User $user, GroupCall $call, string $kind, string $name, ?string $cover): void
     {
+        if ($kind === 'ring') {
+            RingGroupCall::dispatch($call->id, $user->id, $name, $cover);
+
+            return;
+        }
+
         dispatch(function () use ($user, $call, $kind, $name, $cover) {
             if (! $user->pushSubscriptions()->exists()) {
                 return;

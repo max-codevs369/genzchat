@@ -28,6 +28,16 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        \Illuminate\Support\Facades\Event::listen(\NotificationChannels\WebPush\Events\NotificationFailed::class, function ($event) {
+            \Illuminate\Support\Facades\Log::warning('push: gagal terkirim', [
+                'user' => $event->subscription->subscribable_id,
+                'status' => $event->report->getResponse()?->getStatusCode(),
+                'reason' => \Illuminate\Support\Str::limit($event->report->getReason(), 200),
+                'expired' => $event->report->isSubscriptionExpired(),
+                'host' => parse_url($event->report->getEndpoint(), PHP_URL_HOST),
+            ]);
+        });
+
         if (request()->header('x-forwarded-proto') === 'https' || str_contains(request()->getHost(), 'ngrok')) {
             URL::forceScheme('https');
         }

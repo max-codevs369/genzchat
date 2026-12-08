@@ -53,6 +53,7 @@ class CallPush extends Notification
                 'url' => $chat.'?call='.$this->call->id,
                 'kind' => 'call',
                 'call' => $this->call->id,
+                'ack' => URL::temporarySignedRoute('call.ringing', now()->addMinutes(2), ['call' => $this->call->id, 'user' => $notifiable->getKey()]),
                 'decline' => URL::temporarySignedRoute('call.decline', now()->addMinutes(5), ['call' => $this->call->id, 'user' => $notifiable->getKey()]),
             ])
             ->options(['TTL' => 60, 'urgency' => 'high']);

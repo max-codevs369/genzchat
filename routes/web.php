@@ -11,6 +11,7 @@ Route::post('push/renew', [PushController::class, 'renew'])->middleware('throttl
 
 Route::post('receipts/push/{user}/{message}', [ReceiptController::class, 'push'])->middleware(['signed', 'throttle:120,1'])->whereNumber('message')->name('receipts.push');
 
+Route::post('call/{call}/ringing/{user}', [\App\Http\Controllers\CallController::class, 'ringingSigned'])->middleware(['signed', 'throttle:30,1'])->name('call.ringing');
 Route::post('call/{call}/decline/{user}', [\App\Http\Controllers\CallController::class, 'decline'])->middleware(['signed', 'throttle:20,1'])->name('call.decline');
 
 Route::post('group-call/{call}/decline/{user}', [\App\Http\Controllers\GroupCallController::class, 'declineSigned'])->middleware(['signed', 'throttle:20,1'])->name('group-call.decline-signed');
@@ -27,6 +28,7 @@ Route::middleware('auth')->group(function () {
     Route::get('call/ice', [\App\Http\Controllers\CallController::class, 'ice'])->name('call.ice');
     Route::post('call', [\App\Http\Controllers\CallController::class, 'store'])->middleware('throttle:12,1')->name('call.store');
     Route::get('call/{call}', [\App\Http\Controllers\CallController::class, 'show'])->name('call.show');
+    Route::post('call/{call}/ringing', [\App\Http\Controllers\CallController::class, 'ringing'])->middleware('throttle:30,1')->name('call.ringing.me');
     Route::post('call/{call}/answer', [\App\Http\Controllers\CallController::class, 'answer'])->name('call.answer');
     Route::post('call/{call}/end', [\App\Http\Controllers\CallController::class, 'end'])->name('call.end');
     Route::post('group-call', [\App\Http\Controllers\GroupCallController::class, 'store'])->middleware('throttle:12,1')->name('group-call.store');

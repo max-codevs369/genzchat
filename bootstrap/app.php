@@ -14,7 +14,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->statefulApi();
         $middleware->redirectUsersTo('/chats');
-        $middleware->validateCsrfTokens(except: ['push/renew', 'receipts/push/*', 'call/*/decline/*', 'group-call/*/decline/*']);
+        $middleware->validateCsrfTokens(except: ['push/renew', 'receipts/push/*', 'call/*/decline/*', 'call/*/ringing/*', 'group-call/*/decline/*']);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         //

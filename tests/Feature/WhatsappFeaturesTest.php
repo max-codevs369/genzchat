@@ -182,6 +182,7 @@ class WhatsappFeaturesTest extends TestCase
 
     public function test_call_flow_from_ringing_to_ended_writes_a_call_log(): void
     {
+        $this->freezeSecond();
         [$andi, $sari, $message] = $this->pair();
 
         $id = $this->actingAs($andi)->postJson('/call', ['conversation' => $message->conversation_id, 'video' => true, 'offer' => "v=0\r\n"])->assertOk()->json('id');
@@ -261,7 +262,7 @@ class WhatsappFeaturesTest extends TestCase
         $id = $this->actingAs($andi)->postJson('/call', ['conversation' => $message->conversation_id, 'offer' => 'v=0'])->json('id');
         $this->actingAs($andi)->postJson("/call/{$id}/end", ['reason' => 'ended'])->assertJsonPath('reason', 'cancelled');
 
-        Notification::assertSentToTimes($sari, CallPush::class, 2);
+        Notification::assertSentToTimes($sari, CallPush::class, \App\Jobs\RingCall::ROUNDS + 1);
         Notification::assertSentTo($sari, CallPush::class, function (CallPush $push) use ($sari, $id) {
             $payload = $push->toWebPush($sari, $push)->toArray();
 

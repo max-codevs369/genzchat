@@ -108,7 +108,8 @@ function call() {
                 window.Echo.private(channel)
                     .listen('.gz.call', (e) => this.incoming(e))
                     .listen('.gz.call-answer', (e) => this.answered(e))
-                    .listen('.gz.call-end', (e) => this.remoteEnded(e));
+                    .listen('.gz.call-end', (e) => this.remoteEnded(e))
+                    .listen('.gz.call-ringing', (e) => this.ringingAt(e.id));
             }
             document.addEventListener('click', (e) => {
                 const again = e.target.closest('[data-gz-callback]');
@@ -203,12 +204,17 @@ function call() {
                 if (this.state !== 'outgoing') return;
                 const res = await api('/call', { conversation, video: this.video, offer: pc.localDescription.sdp });
                 this.id = res.id;
-                this.note = 'Berdering…';
+                this.note = this.ringingFor === res.id ? 'Berdering…' : 'Memanggil…';
                 startRing('outgoing');
                 this.ringTimeout = setTimeout(() => this.state === 'outgoing' && this.hangup('missed'), 45000);
             } catch (err) {
                 this.finish(err.status === 409 ? reasons.busy : err.status === 429 ? 'Terlalu sering menelepon, tunggu sebentar ya' : 'Panggilan gagal dimulai');
             }
+        },
+        ringingAt(id) {
+            if (this.state !== 'outgoing') return;
+            if (this.id === null) this.ringingFor = id;
+            else if (this.id === id) this.note = 'Berdering…';
         },
         async incoming(e) {
             if (this.state !== 'idle' || window.gzGroupCall?.busy) {
@@ -218,6 +224,7 @@ function call() {
             this.reset();
             Object.assign(this, { id: e.id, video: e.video, peer: e.peer, state: 'incoming' });
             startRing('incoming');
+            api(`/call/${e.id}/ringing`, {}).catch(() => {});
             if (navigator.vibrate && navigator.userActivation?.hasBeenActive) navigator.vibrate([400, 200, 400]);
             this.ringTimeout = setTimeout(() => this.state === 'incoming' && this.finish(reasons.missed), 60000);
         },
@@ -317,7 +324,7 @@ function call() {
             this.id = null;
         },
         reset() {
-            Object.assign(this, { muted: false, cameraOff: false, seconds: 0, note: '', remoteVideo: false, facing: 'user' });
+            Object.assign(this, { muted: false, cameraOff: false, seconds: 0, note: '', remoteVideo: false, facing: 'user', ringingFor: null });
         },
         toggleMute() {
             this.muted = !this.muted;

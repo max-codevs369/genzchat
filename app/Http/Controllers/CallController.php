@@ -3,12 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Events\UserSignal;
+use App\Jobs\RingCall;
 use App\Models\Call;
 use App\Models\User;
 use App\Notifications\CallPush;
 use App\Support\Contacts;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Wirechat\Wirechat\Events\MessageCreated;
 use Wirechat\Wirechat\Facades\Wirechat;
 use Wirechat\Wirechat\Jobs\NotifyParticipants;
@@ -134,6 +136,27 @@ class CallController extends Controller
         return response()->json(['ok' => true, 'reason' => $reason]);
     }
 
+    public function ringing(Request $request, Call $call): JsonResponse
+    {
+        return $this->markRinging($call, $request->user());
+    }
+
+    public function ringingSigned(Call $call, User $user): JsonResponse
+    {
+        return $this->markRinging($call, $user);
+    }
+
+    private function markRinging(Call $call, User $user): JsonResponse
+    {
+        abort_unless($user->id === $call->callee_id, 403);
+
+        if ($call->status === 'ringing' && Cache::add('gz-call-ringing:'.$call->id, true, 120)) {
+            broadcast(new UserSignal($call->caller, 'call-ringing', ['id' => $call->id]));
+        }
+
+        return response()->json(['ok' => true]);
+    }
+
     public function decline(Call $call, User $user): JsonResponse
     {
         abort_unless($user->id === $call->callee_id, 403);
@@ -149,6 +172,12 @@ class CallController extends Controller
 
     private function push(User $user, Call $call, string $kind): void
     {
+        if ($kind === 'ring') {
+            RingCall::dispatch($call->id, $user->id);
+
+            return;
+        }
+
         dispatch(function () use ($user, $call, $kind) {
             if (! $user->pushSubscriptions()->exists()) {
                 return;
