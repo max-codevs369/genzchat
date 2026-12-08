@@ -254,6 +254,19 @@ function pendingBubble(text) {
     row.className = 'gz-row is-out gz-pending';
     const now = new Date();
     row.innerHTML = '<div class="gz-row-body"><div class="gz-stack"><div class="gz-bubble has-tail"><div class="gz-text"></div><span class="gz-meta is-pinned"><time></time><svg class="gz-clock" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-label="Mengirim"><circle cx="8" cy="8" r="6"/><path d="M8 4.8V8l2 1.4"/></svg></span></div></div></div>';
+    const bar = document.querySelector('.gz-reply-bar[data-gz-reply-name]');
+    if (bar) {
+        const quote = document.createElement('div');
+        quote.className = 'gz-quote';
+        const name = document.createElement('span');
+        name.className = 'gz-quote-name';
+        name.textContent = bar.dataset.gzReplyName;
+        const preview = document.createElement('span');
+        preview.className = 'gz-quote-text';
+        preview.innerHTML = bar.querySelector('[data-gz-reply-text]')?.innerHTML ?? '';
+        quote.append(name, preview);
+        row.querySelector('.gz-bubble').prepend(quote);
+    }
     const body = row.querySelector('.gz-text');
     body.textContent = text;
     body.insertAdjacentHTML('beforeend', '<span class="gz-meta-spacer" aria-hidden="true"></span>');

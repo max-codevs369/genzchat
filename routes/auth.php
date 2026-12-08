@@ -25,7 +25,9 @@ Route::middleware('guest')->group(function () {
     Route::get('forgot-password', [PasswordCodeController::class, 'create'])->name('password.request');
     Route::post('forgot-password', [PasswordCodeController::class, 'store'])->middleware('throttle:6,1')->name('password.email');
     Route::get('forgot-password/code', [PasswordCodeController::class, 'show'])->name('password.code');
-    Route::post('forgot-password/code', [PasswordCodeController::class, 'update'])->middleware('throttle:10,1')->name('password.store');
+    Route::post('forgot-password/code', [PasswordCodeController::class, 'verify'])->middleware('throttle:10,1')->name('password.code.verify');
+    Route::get('forgot-password/new', [PasswordCodeController::class, 'edit'])->name('password.reset');
+    Route::post('forgot-password/new', [PasswordCodeController::class, 'update'])->middleware('throttle:10,1')->name('password.store');
     Route::post('forgot-password/code/resend', [PasswordCodeController::class, 'resend'])->middleware('throttle:4,1')->name('password.code.resend');
 });
 

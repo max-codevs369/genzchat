@@ -51,11 +51,17 @@ class PasswordResetTest extends TestCase
             return true;
         });
 
-        $this->post('/forgot-password/code', [
-            'code' => $code,
+        $this->get('/forgot-password/code')->assertOk()->assertSee('Lanjut')->assertDontSee('Kata sandi baru');
+        $this->get('/forgot-password/new')->assertRedirect(route('password.code'));
+
+        $this->post('/forgot-password/code', ['code' => $code])->assertSessionHasNoErrors()->assertRedirect(route('password.reset'));
+        $this->get('/forgot-password/new')->assertOk()->assertSee('Kata sandi baru')->assertDontSee('name="code"', false);
+
+        $this->post('/forgot-password/new', [
             'password' => 'kata-sandi-baru',
             'password_confirmation' => 'kata-sandi-baru',
         ])->assertSessionHasNoErrors()->assertRedirect(route('login'));
+        $this->get('/forgot-password/new')->assertRedirect(route('password.request'));
 
         $this->assertTrue(Hash::check('kata-sandi-baru', $user->fresh()->password));
         $this->assertGuest();
@@ -70,11 +76,35 @@ class PasswordResetTest extends TestCase
         $user = User::factory()->create();
         $this->post('/forgot-password', ['email' => $user->email]);
 
-        $this->post('/forgot-password/code', [
-            'code' => '000001',
+        $this->post('/forgot-password/code', ['code' => '000001'])->assertSessionHasErrors('code');
+        $this->post('/forgot-password/new', [
             'password' => 'kata-sandi-baru',
             'password_confirmation' => 'kata-sandi-baru',
-        ])->assertSessionHasErrors('code');
+        ])->assertRedirect(route('password.code'));
+
+        $this->assertTrue(Hash::check('password', $user->fresh()->password));
+    }
+
+    public function test_the_new_password_step_expires(): void
+    {
+        Notification::fake();
+        $user = User::factory()->create();
+        $this->post('/forgot-password', ['email' => $user->email]);
+
+        $code = null;
+        Notification::assertSentTo($user, AuthCode::class, function (AuthCode $n) use (&$code) {
+            $code = $n->code;
+
+            return true;
+        });
+
+        $this->post('/forgot-password/code', ['code' => $code])->assertRedirect(route('password.reset'));
+        $this->travel(11)->minutes();
+
+        $this->post('/forgot-password/new', [
+            'password' => 'kata-sandi-baru',
+            'password_confirmation' => 'kata-sandi-baru',
+        ])->assertRedirect(route('password.code'));
 
         $this->assertTrue(Hash::check('password', $user->fresh()->password));
     }

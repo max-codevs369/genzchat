@@ -33,6 +33,7 @@ class PasswordCodeController extends Controller
         }
 
         $request->session()->put('reset.email', $email);
+        $request->session()->forget('reset.verified');
 
         return redirect()->route('password.code');
     }
@@ -51,16 +52,13 @@ class PasswordCodeController extends Controller
         ]);
     }
 
-    public function update(Request $request): RedirectResponse
+    public function verify(Request $request): RedirectResponse
     {
         if (! $email = $request->session()->get('reset.email')) {
             return redirect()->route('password.request');
         }
 
-        $request->validate([
-            'code' => ['required', 'digits:6'],
-            'password' => ['required', 'confirmed', Rules\Password::defaults()],
-        ], [
+        $request->validate(['code' => ['required', 'digits:6']], [
             'code.required' => 'Masukkan 6 angka dari email.',
             'code.digits' => 'Kodenya harus 6 angka.',
         ]);
@@ -71,6 +69,29 @@ class PasswordCodeController extends Controller
         if ($result !== 'ok') {
             throw ValidationException::withMessages(['code' => OneTimeCode::message($result)]);
         }
+
+        $request->session()->put('reset.verified', ['user' => $user->getKey(), 'until' => now()->addSeconds(OneTimeCode::TTL)->getTimestamp()]);
+
+        return redirect()->route('password.reset');
+    }
+
+    public function edit(Request $request): View|RedirectResponse
+    {
+        if (! $this->verifiedUser($request)) {
+            return redirect()->route($request->session()->has('reset.email') ? 'password.code' : 'password.request');
+        }
+
+        return view('auth.reset-password', ['email' => OneTimeCode::mask($request->session()->get('reset.email'))]);
+    }
+
+    public function update(Request $request): RedirectResponse
+    {
+        if (! $user = $this->verifiedUser($request)) {
+            return redirect()->route($request->session()->has('reset.email') ? 'password.code' : 'password.request')
+                ->with('status', 'Waktunya habis. Masukkan kode lagi, ya.');
+        }
+
+        $request->validate(['password' => ['required', 'confirmed', Rules\Password::defaults()]]);
 
         $user->forceFill([
             'password' => Hash::make($request->input('password')),
@@ -86,9 +107,22 @@ class PasswordCodeController extends Controller
         }
 
         event(new PasswordReset($user));
-        $request->session()->forget('reset.email');
+        $request->session()->forget(['reset.email', 'reset.verified']);
 
         return redirect()->route('login')->with('status', 'Kata sandi sudah diganti. Masuk pakai kata sandi baru, nanti kami kirim kode ke emailmu.');
+    }
+
+    private function verifiedUser(Request $request): ?User
+    {
+        $state = $request->session()->get('reset.verified');
+
+        if (! is_array($state) || ($state['until'] ?? 0) < now()->getTimestamp()) {
+            return null;
+        }
+
+        $user = User::find($state['user'] ?? null);
+
+        return $user && $user->email === $request->session()->get('reset.email') ? $user : null;
     }
 
     public function resend(Request $request): RedirectResponse

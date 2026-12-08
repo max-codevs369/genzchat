@@ -257,13 +257,13 @@
 
 
                 @if ($replyMessage != null)
-                    <section class="gz-reply-bar w-full">
+                    <section class="gz-reply-bar w-full" data-gz-reply-name="{{ $replyMessage->ownedBy($this->auth) ? 'Kamu' : ($replyMessage->sendable?->wirechat_name ?? 'Pengguna') }}">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-5 shrink-0 text-[var(--wc-brand-primary)]" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
                         <div class="min-w-0 flex-1 border-s-2 border-[var(--wc-brand-primary)] ps-2.5">
                             <p class="truncate text-[13px] font-semibold text-[var(--wc-brand-primary)]">
                                 {{ $replyMessage?->ownedBy($this->auth) ? 'Balas ke diri sendiri' : 'Balas ke '.$replyMessage->sendable?->wirechat_name }}
                             </p>
-                            <p class="truncate text-[13px] text-[var(--gz-muted)]"><x-gz.preview :message="$replyMessage" /></p>
+                            <p class="truncate text-[13px] text-[var(--gz-muted)]" data-gz-reply-text><x-gz.preview :message="$replyMessage" /></p>
                         </div>
                         <button type="button" wire:loading.attr="disabled" wire:click="removeReply()" class="gz-icon-btn !size-8" aria-label="Batal membalas">
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="size-4"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
